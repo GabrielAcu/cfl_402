@@ -64,44 +64,72 @@ $conn = conectar();
         </div>
     <?php endif; ?>
 
-    <div class="acciones-superiores">
-        <button id="btnAbrirModal" class="btn-primary">
-            <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="Nuevo">
-            Nuevo Instructor
-        </button>
-        <form action='recuperar_instructor.php' method='POST' class='enlinea'>
-            <button type='submit' class='btn-secondary'>Instructores Eliminados 🗑️</button>
-        </form>
+    <?php $busquedaInstructor = trim($_REQUEST['search'] ?? ''); ?>
+
+    <div class="search_container">
+        <div class="search_block">
+            <div class="search_row">
+                <form class="search_form" action="index.php" method="GET">
+                    <input class="search_bar" type="search" name="search" value="<?= htmlspecialchars($busquedaInstructor) ?>" placeholder="Buscar por nombre, apellido, DNI, teléfono o correo..." autocomplete="off">
+                    <button class="boton_enviar" type="submit">Buscar</button>
+                </form>
+
+                <button id="btnAbrirModal" class="btn-primary">
+                    <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="Nuevo">
+                    Nuevo Instructor
+                </button>
+
+                <form action='recuperar_instructor.php' method='POST' class='enlinea'>
+                    <button type='submit' class='btn-secondary'>Eliminados 🗑️</button>
+                </form>
+            </div>
+        </div>
     </div>
 
     <?php include 'modal.php'; ?>
     <?php include 'modalDetalles.php'; ?>
 
-    <!-- <hr> Eliminado HR para limpieza visual -->
     <h2>Listado de Instructores</h2>
-    
+    <div id="live-results" style="width:100%; display:flex; flex-direction:column; align-items:center;">
 
     <?php
     // ==========================
-    //   PAGINACIÓN
+    //   PAGINACIÓN Y BÚSQUEDA
     // ==========================
     $registros_por_pagina = 10;
     $pagina_actual = isset($_GET['pagina']) ? max(1, (int)$_GET['pagina']) : 1;
     $offset = ($pagina_actual - 1) * $registros_por_pagina;
 
+    $whereSql = "WHERE activo = 1";
+    $searchLike = "%$busquedaInstructor%";
+    if ($busquedaInstructor !== '') {
+        $whereSql .= " AND (nombre ILIKE :q1 OR apellido ILIKE :q2 OR CAST(dni AS TEXT) ILIKE :q3 OR telefono ILIKE :q4 OR correo ILIKE :q5)";
+    }
+
     // ==========================
     //   TOTAL REGISTROS
     // ==========================
-    $stmt_total = $conn->prepare("SELECT COUNT(*) FROM instructores WHERE activo=1");
-    $stmt_total->execute();
+    $stmt_total = $conn->prepare("SELECT COUNT(*) FROM instructores $whereSql");
+    if ($busquedaInstructor !== '') {
+        $stmt_total->execute([':q1' => $searchLike, ':q2' => $searchLike, ':q3' => $searchLike, ':q4' => $searchLike, ':q5' => $searchLike]);
+    } else {
+        $stmt_total->execute();
+    }
     $total_registros = $stmt_total->fetchColumn();
     $total_paginas = ceil($total_registros / $registros_por_pagina);
 
     // ==========================
     //   CONSULTA PRINCIPAL
     // ==========================
-    $sql = "SELECT * FROM instructores WHERE activo=1 ORDER BY apellido, nombre LIMIT :limit OFFSET :offset";
+    $sql = "SELECT * FROM instructores $whereSql ORDER BY apellido, nombre LIMIT :limit OFFSET :offset";
     $consulta = $conn->prepare($sql);
+    if ($busquedaInstructor !== '') {
+        $consulta->bindValue(':q1', $searchLike, PDO::PARAM_STR);
+        $consulta->bindValue(':q2', $searchLike, PDO::PARAM_STR);
+        $consulta->bindValue(':q3', $searchLike, PDO::PARAM_STR);
+        $consulta->bindValue(':q4', $searchLike, PDO::PARAM_STR);
+        $consulta->bindValue(':q5', $searchLike, PDO::PARAM_STR);
+    }
     $consulta->bindValue(':limit', (int)$registros_por_pagina, PDO::PARAM_INT);
     $consulta->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
     $consulta->execute();
@@ -202,12 +230,14 @@ $conn = conectar();
         }
 
     } else {
-        echo "<div class='form-card' style='text-align: center;'><p>Aún no existen Instructores</p></div>";
+        echo "<div class='form-card' style='text-align: center;'><p>No se encontraron instructores</p></div>";
     }
     ?>
+    </div>
     
     <script src="modalNuevoInstructor.js"></script>
     <script src="modalEditar.js"></script>
     <script src="modalVer.js"></script>
+    <script src="<?= BASE_URL ?>/assets/js/live_search.js?v=1.0" defer></script>
 </body>
 </html>

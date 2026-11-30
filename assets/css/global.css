@@ -338,6 +338,28 @@ form.enlinea {
   box-shadow: var(--shadow-sm);
 }
 
+.search_row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search_form {
+  display: flex;
+  flex: 1;
+  min-width: 240px;
+  gap: 10px;
+  background: transparent !important;
+  border: none !important;
+}
+
+.search_bar {
+  flex: 1;
+  min-width: 180px;
+}
+
 /* ====== MODALES UNIFICADOS ====== */
 .modal,
 .modal2 {

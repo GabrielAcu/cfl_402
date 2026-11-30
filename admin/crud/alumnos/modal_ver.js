@@ -3,10 +3,11 @@ const cerrarAlumno = document.getElementById("cerrarVerAlumno");
 const contenidoAlumno = document.getElementById("contenidoAlumno");
 
 // Delegación de eventos
-document.querySelectorAll(".btnVerCurso").forEach(btn => {
-    btn.addEventListener("click", function () {
+document.body.addEventListener("click", function (e) {
+    const btn = e.target.closest(".btnVerCurso");
+    if (!btn) return;
 
-        const id = this.dataset.id;
+        const id = btn.dataset.id;
         console.log("ID RECIBIDO →", id);
 
         fetch("cargar_datos.php?id_alumno=" + id)
@@ -91,7 +92,6 @@ document.querySelectorAll(".btnVerCurso").forEach(btn => {
                     .catch(e => console.error("ERROR CSRF:", e));
             })
             .catch(e => console.error("ERROR FETCH:", e));
-    });
 });
 
 // Cerrar modal

@@ -40,12 +40,15 @@ $conn = conectar();
     <?php require_once BASE_PATH . '/include/header.php'; ?>
     <h1>Alumnos</h1>
 
+<?php
+$input = trim($_REQUEST["search"] ?? "");
+?>
     <div class="search_container">
         <div class="search_block">
             <div class="search_row">
                             <!-- Buscador -->
-                <form class="search_form" action="#" method="post">
-                    <input class="search_bar" type="search" name="search" placeholder="Buscar Alumno..">
+                <form class="search_form" action="index.php" method="get">
+                    <input class="search_bar" type="search" name="search" value="<?= htmlspecialchars($input) ?>" placeholder="Buscar por nombre, apellido, DNI o teléfono..." autocomplete="off">
                     <button class="boton_enviar" type="submit">Buscar</button>
                 </form>
 
@@ -59,13 +62,8 @@ $conn = conectar();
 
 
     <h2>Listado de Alumnos</h2>
+    <div id="live-results" style="width:100%; display:flex; flex-direction:column; align-items:center;">
 <?php
-
-// ==========================
-//   BÚSQUEDA
-// ==========================
-$input = isset($_POST["search"]) ? $_POST["search"] : "";
-
 
 // ==========================
 //   PAGINACIÓN
@@ -252,6 +250,7 @@ echo"
         echo "</div>";
     }
     render_pagination($total_paginas, $pagina_actual);    
+    echo '</div>';
 
     include 'modal.php'; //incluye el modal para crear un nuevo curso 
     include 'modal_modificar.php';
@@ -274,6 +273,7 @@ echo"
 <script src="modal_detalles.js"> </script>
 <script src="modal_ver.js"></script>
 <script src="modal_editar.js"></script>
+<script src="<?= BASE_URL ?>/assets/js/live_search.js?v=1.0" defer></script>
 
     
     </body>

@@ -1,9 +1,5 @@
 <?php
-if (isset($_POST["dato"])){
-            $dato=$_POST["dato"];
-        } else {
-            $dato="";
-        }
+$dato = trim($_REQUEST["dato"] ?? "");
 
         $registros_por_pagina = 5; // Número de registros a mostrar por página
 

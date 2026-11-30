@@ -30,12 +30,13 @@ $conn = conectar();
     
     <h1>Cursos</h1>
 
+    <?php $datoActual = trim($_REQUEST['dato'] ?? ''); ?>
     <div class="search_container">
         <div class="search_block">
             <div class="search_row">
                 <!-- Buscador -->
-                <form class="search_form" action="index.php" method="POST">
-                    <input class="search_bar" type="search" name="dato" placeholder="Buscar Curso...">
+                <form class="search_form" action="index.php" method="GET">
+                    <input class="search_bar" type="search" name="dato" value="<?= htmlspecialchars($datoActual) ?>" placeholder="Buscar curso, código, turno o instructor..." autocomplete="off">
                     <button class="boton_enviar" type="submit">Buscar</button>
                 </form>
 
@@ -52,6 +53,7 @@ $conn = conectar();
     <h2>Listado de Cursos</h2> 
     
     <!-- Contenido principal -->
+    <div id="live-results" style="width:100%; display:flex; flex-direction:column; align-items:center;">
      <div class="pagination">
         <?php
         include 'logica_cursos.php'; // incluye la lógica para obtener los cursos y la paginación
@@ -62,11 +64,13 @@ $conn = conectar();
     <div class="pagination">
         <?php echo paginacion($pagina_actual, $total_paginas); ?>
     </div>
+    </div>
     
     <?php include 'modal.php'; //incluye el modal para crear un nuevo curso  ?>
     <?php include 'modalDetalles.php'; ?>
 
     <script src="modalCurso.js"></script>
     <script src="modal_detalles.js"></script>
+    <script src="<?= BASE_URL ?>/assets/js/live_search.js?v=1.0" defer></script>
 </body>
 </html>
