@@ -28,8 +28,8 @@ require_once BASE_PATH . '/auth/check.php';
   <meta name="twitter:image" content="<?= BASE_URL ?>/assets/images/og-preview.png">
   
   <!-- CSS Global y Específico -->
-  <link rel="stylesheet" href="assets/css/global.css?v=2.0">
-  <link rel="stylesheet" href="assets/css/login.css?v=2.0">
+  <link rel="stylesheet" href="assets/css/global.css?v=3.0">
+  <link rel="stylesheet" href="assets/css/login.css?v=3.0">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

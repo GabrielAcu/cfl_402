@@ -48,8 +48,8 @@ if (!headers_sent()) {
 </header>
 
 <!-- CSS Global y JS -->
-<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=2.0">
-<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/header.css?v=2.0">
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=3.0">
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/header.css?v=3.0">
 
-<script src="<?= BASE_URL ?>/assets/js/tema.js?v=2.0" defer></script>
-<script src="<?= BASE_URL ?>/assets/js/header.js?v=2.0" defer></script>
+<script src="<?= BASE_URL ?>/assets/js/tema.js?v=3.0" defer></script>
+<script src="<?= BASE_URL ?>/assets/js/header.js?v=3.0" defer></script>

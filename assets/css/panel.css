@@ -1,30 +1,9 @@
-/* ====== ESTILOS GENERALES ====== */
-body {
-  font-family: 'Roboto', 'Segoe UI', Arial, sans-serif;
-  background-color: var(--bg);
-  color: var(--text);
-  transition: background 0.3s, color 0.3s;
-}
+/* ============================================================
+   PANEL PRINCIPAL DE ADMINISTRACIÓN
+   ============================================================ */
 
-/* ====== HEADER ====== */
-header {
-  background: var(--card-bg);
-  border-bottom: 1px solid var(--border);
-  text-align: center;
-  padding: 1rem 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-header h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--accent, #007bff);
-}
-
-/* ====== ESPACIADO Y ESTRUCTURA ====== */
 body.hide-crud-links {
-  padding-top: 80px;
+  padding-top: 84px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -36,40 +15,27 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
+  padding: 24px 24px 48px 24px;
 }
 
-/* ====== TÍTULO PRINCIPAL ====== */
 h1 {
   text-align: center;
-  margin-bottom: 40px;
-  font-size: 2.2rem;
-  font-weight: 700;
-  background: linear-gradient(135deg, var(--text) 0%, var(--accent, #007bff) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  margin: 0 0 28px 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
-/* ====== PANEL PRINCIPAL ====== */
 .panel-container {
   display: grid;
   width: 100%;
   max-width: 1100px;
-  gap: 30px;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 22px;
   margin: 0 auto;
 }
 
-/* Layout por roles */
-.panel-container.superadmin {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.panel-container.admin,
-.panel-container.instructor {
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-}
-
-/* ====== TARJETAS MODERNAS ====== */
 .card {
   position: relative;
   display: flex;
@@ -77,108 +43,54 @@ h1 {
   justify-content: space-between;
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 40px;
+  border-radius: 16px;
+  padding: 28px 26px;
   text-decoration: none;
-  overflow: hidden;
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  min-height: 240px;
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.3);
-}
-
-/* Gradiente sutil al fondo para dar profundidad */
-.card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 100%);
-  z-index: 0;
+  min-height: 165px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card h2 {
-  font-size: 1.8rem;
+  font-size: 1.35rem;
   font-weight: 700;
-  margin: 0 0 15px 0;
-  color: var(--accent, #007bff);
-  z-index: 1;
+  margin: 0 0 10px 0;
+  color: var(--text);
 }
 
 .card p {
-  color: var(--text);
-  opacity: 0.7;
-  font-size: 1rem;
-  line-height: 1.6;
+  color: var(--text-muted);
+  font-size: 0.94rem;
+  line-height: 1.55;
   margin: 0;
-  z-index: 1;
 }
 
-/* Efectos Hover */
 .card:hover {
-  transform: translateY(-10px) scale(1.02);
-  border-color: var(--accent, #007bff);
-  box-shadow: 0 20px 40px -10px rgba(0, 123, 255, 0.3);
+  transform: translateY(-5px);
+  border-color: var(--accent);
+  box-shadow: 0 14px 28px -10px rgba(37, 99, 235, 0.3);
 }
 
 .card:hover h2 {
-  color: var(--text);
-  /* Cambia el título al color de texto principal */
+  color: var(--accent);
 }
 
-/* Fondo de tarjeta animado en hover (Gradiente Full) */
-.card:hover::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, var(--accent, #007bff), #00d2ff);
-  opacity: 0.1;
-  z-index: 0;
-  animation: fadeIn 0.3s ease;
-}
-
-/* Iconos decorativos grandes (opcional si se agregan en HTML después) */
-.card h2::before {
-  font-size: 2.5rem;
-  display: block;
-  margin-bottom: 15px;
-  opacity: 0.8;
-}
-
-/* ====== FOOTER ====== */
 footer {
   text-align: center;
-  background: var(--card-bg);
-  color: var(--text);
-  padding: 2rem;
-  font-size: 0.9rem;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 1.5rem;
+  font-size: 0.85rem;
   border-top: 1px solid var(--border);
-  opacity: 0.7;
 }
 
-/* ====== RESPONSIVE ====== */
 @media (max-width: 768px) {
   .panel-container {
-    grid-template-columns: 1fr !important;
-    padding: 0 20px;
+    grid-template-columns: 1fr;
   }
 
   .card {
-    min-height: 200px;
-    padding: 30px;
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 0.1;
+    min-height: 140px;
+    padding: 22px;
   }
 }

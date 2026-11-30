@@ -29,8 +29,8 @@ $panelClass = isSuperAdmin() ? 'superadmin' : (isAdmin() ? 'admin' : 'instructor
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administración - CFL402</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/panel.css?v=2.1">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/header.css?v=2.1">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/panel.css?v=3.0">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/header.css?v=3.0">
 </head>
 
 <body class="hide-crud-links">

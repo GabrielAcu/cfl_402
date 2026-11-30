@@ -19,19 +19,18 @@
      CAJA DEL MODAL
      =============================== */
 .modal-content {
-  background: #1e293b !important;
-  /* Slate 800 */
-  color: var(--text, #e2e8f0);
+  background: var(--card-bg, #151f32);
+  color: var(--text, #f1f5f9);
   margin: auto;
-  padding: 30px;
+  padding: 28px;
   border-radius: 16px;
-  width: 90%;
-  max-width: 600px;
+  width: 92%;
+  max-width: 680px;
   max-height: 90vh;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-  border: 1px solid var(--border, #334155);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border, #293548);
   overflow-y: auto;
-  animation: fadeIn 0.3s ease;
+  animation: fadeIn 0.22s ease;
 }
 
 /* ===============================
