@@ -79,7 +79,7 @@ $offset = ($pagina_actual - 1) * $registros_por_pagina;
 // ==========================
 $stmt_total = $conn->prepare("
     SELECT COUNT(*) FROM usuarios
-    WHERE activo='1' AND usuarios.nombre LIKE :nombre
+    WHERE activo = 1 AND usuarios.nombre ILIKE :nombre
 ");
 
 $stmt_total->execute([
@@ -102,8 +102,8 @@ $sql = "
         ELSE 'Rol Desconocido'
     END AS rol_text
     FROM usuarios
-    WHERE activo = '1'
-        AND usuarios.nombre LIKE :nombre
+    WHERE activo = 1
+        AND usuarios.nombre ILIKE :nombre
     ORDER BY rol ASC
     LIMIT :limit OFFSET :offset
 ";

@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.7.4",
+      "includeFiles": "{index.php,admin/**,auth/**,config/**,include/**,instructor/**,vendor/**}"
+    }
+  },
+  "routes": [
+    {
+      "src": "^/(config|include|logs|vendor)(/.*)?$",
+      "status": 403,
+      "dest": "/403"
+    },
+    {
+      "src": "^/.*\\.(sql|log|bak|env|ini|md|lock|json)$",
+      "status": 403,
+      "dest": "/403"
+    },
+    {
+      "src": "^/(.*\\.php)$",
+      "dest": "/api/index.php"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/index.php"
+    }
+  ]
+}

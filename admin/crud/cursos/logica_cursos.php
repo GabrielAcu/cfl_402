@@ -20,13 +20,13 @@ if (isset($_POST["dato"])){
         $texto="SELECT COUNT(*) 
                     FROM cursos
                     LEFT JOIN instructores ON cursos.id_instructor = instructores.id_instructor
-                    LEFT JOIN turnos ON cursos.id_turno=turnos.id_turno
-                    WHERE (cursos.activo =1) AND (
-                    cursos.nombre_curso LIKE :nombre_curso OR 
-                    cursos.codigo LIKE :codigo OR
-                    turnos.descripcion LIKE :descripcion OR
-                    instructores.nombre LIKE :nombre OR
-                    instructores.apellido LIKE :apellido)";
+                    LEFT JOIN turnos ON cursos.id_turno = turnos.id_turno
+                    WHERE cursos.activo = 1 AND (
+                    cursos.nombre_curso ILIKE :nombre_curso OR 
+                    CAST(cursos.codigo AS TEXT) ILIKE :codigo OR
+                    turnos.descripcion ILIKE :descripcion OR
+                    COALESCE(instructores.nombre, '') ILIKE :nombre OR
+                    COALESCE(instructores.apellido, '') ILIKE :apellido)";
         $stmt_total=$conn->prepare($texto);
         $stmt_total->execute([":nombre_curso"=>"%$dato%",":codigo"=>"%$dato%",":descripcion"=>"%$dato%",":nombre"=>"%$dato%",":apellido"=>"%$dato%"]);
         $total_registros = $stmt_total->fetchColumn();
@@ -37,15 +37,20 @@ if (isset($_POST["dato"])){
         $texto="SELECT cursos.*, instructores.nombre, instructores.apellido, turnos.descripcion
             FROM cursos
             LEFT JOIN instructores ON cursos.id_instructor = instructores.id_instructor
-            LEFT JOIN turnos ON cursos.id_turno=turnos.id_turno
-            WHERE (cursos.activo =1) AND (
-            cursos.nombre_curso LIKE :nombre_curso OR 
-            cursos.codigo LIKE :codigo OR
-            turnos.descripcion LIKE :descripcion OR
-            instructores.nombre LIKE :nombre OR
-            instructores.apellido LIKE :apellido)  ORDER BY id_curso DESC LIMIT :registros_por_pagina OFFSET :offset";
+            LEFT JOIN turnos ON cursos.id_turno = turnos.id_turno
+            WHERE cursos.activo = 1 AND (
+            cursos.nombre_curso ILIKE :nombre_curso OR 
+            CAST(cursos.codigo AS TEXT) ILIKE :codigo OR
+            turnos.descripcion ILIKE :descripcion OR
+            COALESCE(instructores.nombre, '') ILIKE :nombre OR
+            COALESCE(instructores.apellido, '') ILIKE :apellido) ORDER BY id_curso DESC LIMIT :registros_por_pagina OFFSET :offset";
         $consulta=$conn->prepare($texto);
-        $consulta->bindParam(':registros_por_pagina', $registros_por_pagina, PDO::PARAM_INT);
-        $consulta->bindParam(':offset', $offset, PDO::PARAM_INT);
-        $consulta->execute([":nombre_curso"=>"%$dato%",":codigo"=>"%$dato%",":descripcion"=>"%$dato%",":nombre"=>"%$dato%",":apellido"=>"%$dato%", ":registros_por_pagina"=> "$registros_por_pagina", ":offset"=> $offset]);
+        $consulta->bindValue(':nombre_curso', "%$dato%", PDO::PARAM_STR);
+        $consulta->bindValue(':codigo', "%$dato%", PDO::PARAM_STR);
+        $consulta->bindValue(':descripcion', "%$dato%", PDO::PARAM_STR);
+        $consulta->bindValue(':nombre', "%$dato%", PDO::PARAM_STR);
+        $consulta->bindValue(':apellido', "%$dato%", PDO::PARAM_STR);
+        $consulta->bindValue(':registros_por_pagina', (int)$registros_por_pagina, PDO::PARAM_INT);
+        $consulta->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
+        $consulta->execute();
         ?>

@@ -14,7 +14,7 @@ require_once 'layouts.php';
 requireLogin();
 
 if (!isAdmin() && !isSuperAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 
@@ -84,10 +84,10 @@ $conn = conectar();
             $offset = ($pagina_actual - 1) * $registros_por_pagina;
 
             // 1. Consultar el total de registros
-            $stmt_total = $conn->prepare("SELECT COUNT(*) FROM alumnos WHERE `activo`='0' AND (alumnos.nombre LIKE :nombre 
-                OR alumnos.apellido LIKE :apellido 
-                OR alumnos.dni LIKE :dni
-                OR alumnos.telefono LIKE :telefono)");
+            $stmt_total = $conn->prepare("SELECT COUNT(*) FROM alumnos WHERE activo = 0 AND (alumnos.nombre ILIKE :nombre 
+                OR alumnos.apellido ILIKE :apellido 
+                OR CAST(alumnos.dni AS TEXT) ILIKE :dni
+                OR alumnos.telefono ILIKE :telefono)");
             $stmt_total->execute([":nombre"=>"%$input%", 
                 ":apellido"=>"%$input%", 
                 ":dni"=>"%$input%", 
@@ -99,25 +99,19 @@ $conn = conectar();
 
             // texto de la consulta SQL con marcadores de posición
             $sql="SELECT alumnos.*, alumnos.nombre, alumnos.apellido, alumnos.dni, alumnos.telefono FROM alumnos
-                WHERE `activo`='0' AND (alumnos.nombre LIKE :nombre 
-                OR alumnos.apellido LIKE :apellido 
-                OR alumnos.dni LIKE :dni
-                OR alumnos.telefono LIKE :telefono) ORDER BY id_alumno ASC LIMIT :registros_por_pagina OFFSET :offset";
+                WHERE activo = 0 AND (alumnos.nombre ILIKE :nombre 
+                OR alumnos.apellido ILIKE :apellido 
+                OR CAST(alumnos.dni AS TEXT) ILIKE :dni
+                OR alumnos.telefono ILIKE :telefono) ORDER BY id_alumno ASC LIMIT :registros_por_pagina OFFSET :offset";
                 
             $consulta=$conn->prepare($sql); 
-            $consulta->bindParam(':registros_por_pagina', $registros_por_pagina, PDO::PARAM_INT);
-
-            $consulta->bindParam(':offset', $offset, PDO::PARAM_INT);
-            
-            // $consulta->execute([':nombre'=>$nombre,':apellido'=>$apellido,':dni'=>$dni,':nacimiento' =>$nacimiento, ':correo' =>$correo, ':telefono'=>$telefono, ':direccion' =>$domicilio, ':localidad' => $localidad, ':cp' => $postal, ':activo'=> $activo, ':autos' =>$autos, ':patente' =>$patente, ':observaciones'=>$observaciones]);
-            $consulta->execute( [
-                ":nombre"=>"%$input%", 
-                ":apellido"=>"%$input%", 
-                ":dni"=>"%$input%", 
-                ":telefono"=>"%$input%",
-                ':registros_por_pagina' => $registros_por_pagina,
-                ':offset' => $offset
-             ]);
+            $consulta->bindValue(':nombre', "%$input%", PDO::PARAM_STR);
+            $consulta->bindValue(':apellido', "%$input%", PDO::PARAM_STR);
+            $consulta->bindValue(':dni', "%$input%", PDO::PARAM_STR);
+            $consulta->bindValue(':telefono', "%$input%", PDO::PARAM_STR);
+            $consulta->bindValue(':registros_por_pagina', (int)$registros_por_pagina, PDO::PARAM_INT);
+            $consulta->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
+            $consulta->execute();
             // consulta para obtener todos los alumnos
                 // $consulta=$conn->query("SELECT * FROM alumnos WHERE activo='1'"); // consulta para obtener todos los alumnos
             if ($consulta->rowCount()>0){ // si la cantidad de filas es mayor a 0, es porque hay alumnos
@@ -151,7 +145,6 @@ $conn = conectar();
                     // Las acciones envían los datos a modificar_alumno.php y eliminar_alumno.php respectivamente
                     $i=0;
                     echo "
-                    <a href='/cfl_402/cruds/crud_alumnos/perfil_alumnos.php'>
                     <tr  title='Click para ver Perfil'>
                         <td class='td_name'>$registro[nombre]</td> 
                         <td class='td_name2'>$registro[apellido]</td>
@@ -173,7 +166,7 @@ $conn = conectar();
                             </form>
                         
 
-                            <form action='/cfl_402/admin/crud/alumnos/ver_inscripciones.php' method='POST' class='enlinea'>
+                            <form action='" . BASE_URL . "/admin/crud/alumnos/ver_inscripciones.php' method='POST' class='enlinea'>
                                 <input type='hidden' name='id_alumno' value='$registro[id_alumno]'>
                                     <button type='submit' class='submit-button'>
                                      <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/book.svg' alt='Ver contactos' title='Cursos'>

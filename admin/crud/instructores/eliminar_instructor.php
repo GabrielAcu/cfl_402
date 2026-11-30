@@ -47,7 +47,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit;
 
     } catch (PDOException $e) {
-        if ($e->errorInfo[1] == 1451) {
+        if ((string)$e->getCode() === '23503' || ($e->errorInfo[1] ?? null) == 1451) {
             header("Location: index.php?error=curso_asociado");
         } else {
             header("Location: index.php?error=error_db");

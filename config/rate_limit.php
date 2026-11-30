@@ -1,85 +1,108 @@
 <?php
 /**
  * ============================================
- * SISTEMA DE RATE LIMITING
+ * SISTEMA DE RATE LIMITING (POSTGRESQL / NEON)
  * ============================================
- * 
- * Previene ataques de fuerza bruta limitando
- * el número de intentos de login por IP
- * 
- * ============================================
+ * Almacena intentos de login en la tabla `login_attempts`
+ * de Neon para funcionar correctamente en Vercel Serverless.
+ * Incluye fallback a sys_get_temp_dir() si la BD no responde.
  */
 
-function checkRateLimit($maxAttempts = 5, $timeWindow = 300) {
-    // Obtener IP del cliente
+require_once __DIR__ . '/conexion.php';
+
+function getClientIp(): string {
     $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    
-    // Si hay proxy, intentar obtener IP real
     if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
         $ips = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
         $ip = trim($ips[0]);
     }
-    
-    // Archivo de log para rate limiting (en directorio temporal o logs)
-    $logDir = __DIR__ . '/../logs';
-    if (!is_dir($logDir)) {
-        mkdir($logDir, 0755, true);
+    return $ip;
+}
+
+function checkRateLimit($maxAttempts = 5, $timeWindow = 300) {
+    $ipHash = hash('sha256', getClientIp());
+    $currentTime = time();
+    $cutoff = $currentTime - $timeWindow;
+
+    try {
+        $pdo = conectar();
+
+        // Limpiar intentos antiguos para esta IP
+        $del = $pdo->prepare('DELETE FROM login_attempts WHERE ip_hash = :ip_hash AND attempted_at < :cutoff');
+        $del->execute([':ip_hash' => $ipHash, ':cutoff' => $cutoff]);
+
+        // Contar intentos recientes y obtener el más antiguo de la ventana
+        $stmt = $pdo->prepare('SELECT COUNT(*) AS total, MIN(attempted_at) AS oldest FROM login_attempts WHERE ip_hash = :ip_hash');
+        $stmt->execute([':ip_hash' => $ipHash]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $attemptCount = (int) ($row['total'] ?? 0);
+
+        if ($attemptCount >= $maxAttempts) {
+            $oldest = (int) ($row['oldest'] ?? $currentTime);
+            $remainingTime = max(0, $timeWindow - ($currentTime - $oldest));
+            return [
+                'allowed' => false,
+                'remaining_time' => $remainingTime,
+                'message' => 'Demasiados intentos. Por favor, espere ' . max(1, (int) ceil($remainingTime / 60)) . ' minutos.'
+            ];
+        }
+
+        // Registrar nuevo intento
+        $ins = $pdo->prepare('INSERT INTO login_attempts (ip_hash, attempted_at) VALUES (:ip_hash, :attempted_at)');
+        $ins->execute([':ip_hash' => $ipHash, ':attempted_at' => $currentTime]);
+
+        return [
+            'allowed' => true,
+            'attempts' => $attemptCount + 1,
+            'remaining' => $maxAttempts - ($attemptCount + 1)
+        ];
+    } catch (Throwable $e) {
+        error_log('[RATE_LIMIT_DB_FALLBACK] ' . $e->getMessage());
+        return checkRateLimitFileFallback($ipHash, $maxAttempts, $timeWindow, $currentTime);
     }
-    
-    $logFile = $logDir . '/rate_limit_' . md5($ip) . '.json';
-    
-    // Leer intentos previos
+}
+
+function checkRateLimitFileFallback(string $ipHash, int $maxAttempts, int $timeWindow, int $currentTime): array {
+    $logFile = rtrim(sys_get_temp_dir(), '/\\') . '/cfl402_rl_' . $ipHash . '.json';
     $attempts = [];
     if (file_exists($logFile)) {
-        $content = file_get_contents($logFile);
-        $attempts = json_decode($content, true) ?: [];
+        $attempts = json_decode((string) @file_get_contents($logFile), true) ?: [];
     }
-    
-    // Limpiar intentos antiguos (fuera de la ventana de tiempo)
-    $currentTime = time();
-    $attempts = array_filter($attempts, function($timestamp) use ($currentTime, $timeWindow) {
-        return ($currentTime - $timestamp) < $timeWindow;
-    });
-    
-    // Contar intentos en la ventana de tiempo
-    $attemptCount = count($attempts);
-    
-    // Si excede el límite, bloquear
-    if ($attemptCount >= $maxAttempts) {
-        $remainingTime = $timeWindow - ($currentTime - min($attempts));
+    $attempts = array_values(array_filter($attempts, fn($ts) => ($currentTime - $ts) < $timeWindow));
+
+    if (count($attempts) >= $maxAttempts) {
+        $remainingTime = max(0, $timeWindow - ($currentTime - min($attempts)));
         return [
             'allowed' => false,
-            'remaining_time' => max(0, $remainingTime),
-            'message' => "Demasiados intentos. Por favor, espere " . ceil($remainingTime / 60) . " minutos."
+            'remaining_time' => $remainingTime,
+            'message' => 'Demasiados intentos. Por favor, espere ' . max(1, (int) ceil($remainingTime / 60)) . ' minutos.'
         ];
     }
-    
-    // Registrar nuevo intento
+
     $attempts[] = $currentTime;
-    file_put_contents($logFile, json_encode($attempts), LOCK_EX);
-    
+    @file_put_contents($logFile, json_encode($attempts), LOCK_EX);
+
     return [
         'allowed' => true,
-        'attempts' => $attemptCount + 1,
-        'remaining' => $maxAttempts - ($attemptCount + 1)
+        'attempts' => count($attempts),
+        'remaining' => $maxAttempts - count($attempts)
     ];
 }
 
 function clearRateLimit($ip = null) {
-    // Limpiar rate limit después de login exitoso
-    if ($ip === null) {
-        $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            $ips = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
-            $ip = trim($ips[0]);
-        }
+    $ipHash = hash('sha256', $ip ?? getClientIp());
+
+    try {
+        $pdo = conectar();
+        $stmt = $pdo->prepare('DELETE FROM login_attempts WHERE ip_hash = :ip_hash');
+        $stmt->execute([':ip_hash' => $ipHash]);
+    } catch (Throwable $e) {
+        error_log('[RATE_LIMIT_CLEAR_ERROR] ' . $e->getMessage());
     }
-    
-    $logDir = __DIR__ . '/../logs';
-    $logFile = $logDir . '/rate_limit_' . md5($ip) . '.json';
-    
+
+    $logFile = rtrim(sys_get_temp_dir(), '/\\') . '/cfl402_rl_' . $ipHash . '.json';
     if (file_exists($logFile)) {
-        unlink($logFile);
+        @unlink($logFile);
     }
 }
-

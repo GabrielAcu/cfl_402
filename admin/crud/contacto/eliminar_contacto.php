@@ -12,9 +12,7 @@ if (!isAdmin() && !isSuperAdmin()) {
 }
 
 // CORRECCIÓN: Nos aseguramos de iniciar sesión si check.php no lo hizo
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+startAppSession();
 
 // Dependencias
 require_once BASE_PATH . '/config/conexion.php';

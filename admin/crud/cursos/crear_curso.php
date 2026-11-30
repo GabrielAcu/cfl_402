@@ -85,7 +85,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     } catch (PDOException $e) {
 
-        if ($e->getCode() == 23000) {
+        if (in_array((string)$e->getCode(), ['23000', '23505'], true)) {
             echo "<p class='error'>No se pudo registrar porque repitió el código del curso.</p>";
         } else {
             error_log("Error DB: " . $e->getMessage());

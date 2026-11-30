@@ -13,7 +13,7 @@ require_once 'layouts.php';
 requireLogin();
 
 if (!isAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 
@@ -25,11 +25,11 @@ $conn = conectar();
         $consultinha=$conn->prepare($texto); // preparar la consulta
         $consultinha->execute([':id_alumno'=> $id_alumno]); // ejecutar la consulta
         $alumno= $consultinha->fetch();
-        $cursos=$conn->prepare("SELECT `turnos`.`descripcion`, `cursos`.`nombre_curso`, `cursos`.`codigo`, `inscripciones`.`id_alumno`, `inscripciones`.`fecha_inscripcion`
-            FROM `inscripciones`
-                LEFT JOIN `cursos` ON `inscripciones`.`id_curso` = `cursos`.`id_curso`
-                LEFT JOIN `turnos` ON `cursos`.`id_turno` = `turnos`.`id_turno`
-            WHERE (`inscripciones`.`id_alumno` =:id_alumno)" );
+        $cursos=$conn->prepare("SELECT turnos.descripcion, cursos.nombre_curso, cursos.codigo, inscripciones.id_alumno, inscripciones.fecha_inscripcion
+            FROM inscripciones
+                LEFT JOIN cursos ON inscripciones.id_curso = cursos.id_curso
+                LEFT JOIN turnos ON cursos.id_turno = turnos.id_turno
+            WHERE inscripciones.id_alumno = :id_alumno");
         $cursos->execute([':id_alumno'=>$id_alumno]);
 ?>
  
@@ -105,7 +105,6 @@ $conn = conectar();
                     // Las acciones envían los datos a modificar_alumno.php y eliminar_alumno.php respectivamente
                     $i=0;
                     echo "
-                    <a href='/cfl_402/cruds/crud_alumnos/perfil_alumnos.php'>
                     <tr  title='Click para ver Perfil'>
                         <td class='td_name'>$registro[nombre_curso] </td>
                         <td class='td_name'>$registro[codigo] </td>

@@ -1,47 +1,41 @@
-# Sistema de Gestión CFL 402
+# Sistema de Gestión Educativa — CFL 402
 
-## 📄 Descripción del Proyecto
-Este sistema web integral ha sido desarrollado para optimizar la administración y gestión académica del **Centro de Formación Laboral 402**. La plataforma centraliza las operaciones diarias, permitiendo un control eficiente de alumnos, instructores, cursos y matriculas.
+Sistema web en PHP 8 + PostgreSQL (Neon) preparado para desplegar en **Vercel** junto con **Neon Serverless Postgres**.
 
-El objetivo principal es modernizar los procesos administrativos, eliminando el uso de planillas físicas y reduciendo redundancias, garantizando al mismo tiempo la seguridad e integridad de los datos institucionales.
+## Arquitectura Vercel + Neon
 
-## ✨ Características Principales
-
-### 👨‍🎓 Gestión Académica
-- **Alumnos**: Alta, baja y modificación de legajos completos. Historial de inscripciones.
-- **Instructores**: Gestión de personal docente, asignación de cursos y horarios.
-- **Cursos**: Administración de oferta académica, cupos y turnos (Mañana, Tarde, Noche).
-- **Inscripciones**: Sistema de matriculación ágil con validación de cupos en tiempo real.
-
-### 🛡️ Seguridad y Control
-- **Roles y Permisos**: Acceso jerarquizado para SuperAdmin, Administradores e Instructores.
-- **Auditoría**: Registro detallado de accesos y acciones críticas.
-- **Protección de Datos**: Contraseñas encriptadas (Bcrypt), protección contra inyección SQL (PDO) y ataques XSS/CSRF.
-
-### 💻 Experiencia de Usuario (UI/UX)
-- **Diseño Moderno**: Interfaz limpia intuitiva con Modo Oscuro nativo.
-- **Responsive**: Adaptable a dispositivos de escritorio y tabletas.
-- **Feedback Visual**: Sistema de notificaciones y modales para una interacción fluida.
-
-## �️ Stack Tecnológico
-
-El proyecto está construido sobre una arquitectura robusta y estándar:
-
-- **Backend**: PHP 8.2 (Vanilla, orientado a objetos).
-- **Base de Datos**: MySQL / MariaDB (Estructura relacional optimizada).
-- **Frontend**: HTML5, CSS3 (Variables, Flexbox/Grid), JavaScript ES6+.
-- **Servidor Web**: Apache (XAMPP/LAMP).
-
-## 🚀 Instalación y Despliegue
-
-1.  **Requisitos**: Servidor Web con PHP 8.0+ y MySQL.
-2.  **Base de Datos**: Importar el script `database_structure.sql` (incluido en la raíz).
-3.  **Configuración**:
-    *   Renombrar `config/env.example.php` a `config/env.php`.
-    *   Configurar las credenciales de conexión a la BD.
-4.  **Acceso**:
-    *   Navegar a la URL del proyecto.
-    *   Credenciales iniciales provistas en la documentación interna.
+- **Runtime PHP en Vercel**: `vercel-php@0.7.4` (PHP 8.3 con `pdo_pgsql`, `gd` y `zip` incluidos).
+- **Front-controller único** ([api/index.php](api/index.php) + [vercel.json](vercel.json)): enruta todas las vistas PHP mediante una sola Serverless Function (compatible con el plan Hobby de Vercel) y sirve CSS/JS/SVG/imágenes directamente desde el CDN.
+- **Base de datos PostgreSQL en Neon**: esquema completo en [database_neon.sql](database_neon.sql).
+- **Sesiones y Rate Limiting persistentes**: almacenados en Neon (`php_sessions` y `login_attempts`) para funcionar correctamente en un entorno serverless sin disco persistente.
+- **Logging serverless**: en Vercel los logs se envían a `error_log()` (visibles en *Vercel Runtime Logs*).
 
 ---
-© 2025 CFL 402 - Todos los derechos reservados.
+
+## Despliegue en Vercel + Neon (Paso a paso)
+
+### 1. Crear el proyecto en Vercel y conectar Neon
+1. Sube este repositorio a GitHub/GitLab/Bitbucket.
+2. En [Vercel](https://vercel.com), haz clic en **Add New → Project** e importa el repositorio.
+3. En la pestaña **Storage** del proyecto en Vercel (o desde el Marketplace de Vercel), agrega **Neon (Serverless Postgres)** y vincúlalo al proyecto.
+   - Esto inyectará automáticamente `DATABASE_URL` y `POSTGRES_URL` en las variables de entorno de Vercel.
+
+### 2. Cargar el esquema de base de datos en Neon
+1. Abre la consola de **Neon** → **SQL Editor** (o usa `psql`).
+2. Copia y ejecuta el contenido completo de `database_neon.sql`.
+   - Esto crea todas las tablas (`alumnos`, `instructores`, `contactos`, `turnos`, `cursos`, `horarios`, `inscripciones`, `usuarios`, `php_sessions`, `login_attempts`), índices, claves foráneas, datos iniciales y secuencias.
+3. **Importante (Seguridad)**: tras el primer ingreso, cambia las contraseñas de los usuarios iniciales (`superAdmin`, `admin`, `instructor`).
+
+### 3. Desplegar
+1. Haz un redeploy desde Vercel (o un `git push`).
+2. `vercel-php` instalará automáticamente las dependencias de `composer.json` (`phpoffice/phpspreadsheet`).
+3. ¡Listo! Accede a tu dominio `https://tu-proyecto.vercel.app/`.
+
+---
+
+## Desarrollo Local (Opcional con Neon)
+
+1. Copia `config/env.example.php` como `config/env.php` (este archivo está en `.gitignore`).
+2. Pega tu cadena de conexión `DATABASE_URL` de Neon en `config/env.php`.
+3. Asegúrate de tener habilitada la extensión `pdo_pgsql` en `C:\xampp\php\php.ini` (`extension=pdo_pgsql`).
+4. Instala dependencias con `composer install` si deseas exportar planillas Excel localmente.

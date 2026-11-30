@@ -1,7 +1,4 @@
 <?php
-// Mostrar directorio actual (solo para debug)
-echo __DIR__;
-
 // 1. Cargar la configuración de rutas
 require_once __DIR__ . '/../config/path.php';
 
@@ -14,7 +11,7 @@ require_once BASE_PATH . '/include/header.php';
 requireLogin();
 
 if (!isInstructor()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 

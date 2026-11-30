@@ -92,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } catch (PDOException $e) {
 
-            if ($e->getCode() == 23000) {
+            if (in_array((string)$e->getCode(), ['23000', '23505'], true)) {
                 fallido("El DNI ya existe");
             } elseif ($e->getCode() == '42S22') {
                 fallido("El campo 'autos' no existe en tu tabla");

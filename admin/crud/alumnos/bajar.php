@@ -12,7 +12,7 @@ requireLogin();
 
 // Si no es admin ni superadmin, afuera del panel
 if (!isAdmin() && !isSuperAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 

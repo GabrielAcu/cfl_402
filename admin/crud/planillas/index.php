@@ -5,7 +5,7 @@ require_once BASE_PATH . '/auth/check.php';
 
 requireLogin();
 if (!isAdmin() && !isSuperAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 
@@ -16,7 +16,7 @@ $id_curso_filtro = $_REQUEST['id_curso'] ?? null;
 
 $sql = "
     SELECT c.id_curso, c.nombre_curso, c.codigo, c.fecha_inicio, c.fecha_fin, 
-           CONCAT(i.apellido, ', ', i.nombre) as instructor,
+           CASE WHEN i.id_instructor IS NOT NULL THEN i.apellido || ', ' || i.nombre ELSE NULL END as instructor,
            t.descripcion as turno
     FROM cursos c
     LEFT JOIN instructores i ON c.id_instructor = i.id_instructor

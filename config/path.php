@@ -1,27 +1,45 @@
 <?php
 // Ruta absoluta del proyecto
-define("BASE_PATH", realpath(__DIR__ . "/.."));
+if (!defined('BASE_PATH')) {
+    define('BASE_PATH', realpath(__DIR__ . '/..'));
+}
 
-// Detectar el protocolo de forma segura (soporte para proxies/Railway)
-$protocol = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || 
-             (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) 
-            ? "https" : "http";
+if (!defined('BASE_URL')) {
+    // Permitir sobrescribir por variable de entorno (opcional)
+    $appUrl = getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '');
 
-// Host actual
-// Host actual - Priorizar X-Forwarded-Host para proxies (Railway)
-$host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
+    if (!empty($appUrl)) {
+        define('BASE_URL', rtrim($appUrl, '/'));
+    } else {
+        // Detectar protocolo detrás de proxy (Vercel / Railway / HTTPS directo)
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
+            || (bool) getenv('VERCEL');
+        $protocol = $isHttps ? 'https' : 'http';
 
-// URL base del proyecto (útil para enlaces)
-// URL base del proyecto
-// Si estamos en Railway (o producción en raíz), no usamos subcarpeta
-if (strpos($host, 'railway.app') !== false || getenv('RAILWAY_ENVIRONMENT')) {
-    // En Railway, el puerto interno (ej: 8080) no debe ser parte de la URL pública
-    // porque el load balancer expone el puerto 80/443.
-    $host_no_port = explode(':', $host)[0];
-    define("BASE_URL", $protocol . "://" . $host_no_port);
-} else {
-    // En local (XAMPP), usamos la subcarpeta del proyecto
-    define("BASE_URL", $protocol . "://" . $host . "/cfl_402");
+        // Priorizar X-Forwarded-Host para proxies (Vercel / Railway)
+        $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $hostOnly = strtolower(explode(':', $host)[0]);
+
+        $isLocalhost = in_array($hostOnly, ['localhost', '127.0.0.1', '::1'], true)
+            && !getenv('VERCEL')
+            && !getenv('RAILWAY_ENVIRONMENT');
+
+        if ($isLocalhost) {
+            // En local (XAMPP), detectar si la app vive bajo /cfl_402
+            $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+            $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+            if (strpos($scriptName, '/cfl_402/') === 0 || strpos($requestUri, '/cfl_402') === 0) {
+                define('BASE_URL', $protocol . '://' . $host . '/cfl_402');
+            } else {
+                define('BASE_URL', $protocol . '://' . $host);
+            }
+        } else {
+            // En Vercel, Railway o dominio propio servido desde la raíz
+            $hostNoPort = explode(':', $host)[0];
+            define('BASE_URL', $protocol . '://' . $hostNoPort);
+        }
+    }
 }
 
 // Incluir headers de seguridad globales

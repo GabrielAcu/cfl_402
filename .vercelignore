@@ -1,0 +1,8 @@
+.git
+.gitignore
+.htaccess
+README.md
+database_neon.sql
+config/env.php
+config/env.example.php
+logs/

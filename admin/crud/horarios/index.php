@@ -98,7 +98,7 @@ if (!$curso) {
 
     <!-- LISTADO -->
     <?php
-        $stmt = $conn->prepare("SELECT * FROM horarios WHERE id_curso = ? ORDER BY FIELD(dia_semana, 'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'), hora_inicio ASC");
+        $stmt = $conn->prepare("SELECT * FROM horarios WHERE id_curso = ? ORDER BY CASE dia_semana WHEN 'Lunes' THEN 1 WHEN 'Martes' THEN 2 WHEN 'Miércoles' THEN 3 WHEN 'Jueves' THEN 4 WHEN 'Viernes' THEN 5 WHEN 'Sábado' THEN 6 ELSE 7 END, hora_inicio ASC");
         $stmt->execute([$id_curso]);
         $horarios = $stmt->fetchAll();
     ?>

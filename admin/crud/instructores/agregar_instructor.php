@@ -8,7 +8,7 @@ require_once BASE_PATH . '/config/csrf.php';
 requireLogin();
 
 if (!isAdmin() && !isSuperAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 
@@ -100,7 +100,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             // Assuming logError function exists as in the original code
             logError('Error al agregar instructor', $e, ['dni' => $dni]);
 
-            if ($e->getCode() == 23000) { // Duplicate entry error code
+            if (in_array((string)$e->getCode(), ['23000', '23505'], true)) { // Duplicate entry error code
                 header("Location: index.php?error=dni_duplicado");
             } else {
                 // Mensaje genérico para cualquier otro error

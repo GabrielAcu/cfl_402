@@ -1,6 +1,9 @@
 /config/env.php
 /vendor/
 /logs/
+/.vercel/
+.env
+.env.*
 *.log
 
 # Ignore all markdown documentation

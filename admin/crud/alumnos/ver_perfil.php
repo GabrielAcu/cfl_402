@@ -15,7 +15,7 @@ require_once 'layouts.php';
 requireLogin();
 
 if (!isAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
     $conn = conectar();
@@ -132,7 +132,7 @@ if (!isAdmin()) {
 
                     <div class='form_bottom'>
 
-                        <button class='boton_volver'> <a class='cancel_link' href='/cfl_402/cruds/crud_alumnos/crud_alumnos.php'> Cancelar </a> </button>
+                        <button class='boton_volver'> <a class='cancel_link' href='" . BASE_URL . "/admin/crud/alumnos/index.php'> Cancelar </a> </button>
 
                         <button class='boton_enviar' type='submit'> Guardar Cambios </button>
                     </div>

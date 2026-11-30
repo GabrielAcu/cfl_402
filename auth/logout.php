@@ -1,5 +1,7 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/path.php';
+require_once __DIR__ . '/../config/session.php';
+startAppSession();
 
 // Verificar si la sesión existe antes de acceder
 if (isset($_SESSION['user'])) {
@@ -10,8 +12,8 @@ if (isset($_SESSION['user'])) {
 session_destroy();
 
 // Iniciar nueva sesión para mensajes
-session_start();
+startAppSession();
 $_SESSION['mensaje'] = 'Sesión cerrada correctamente';
 
-header('Location: ../index.php');
+header('Location: ' . BASE_URL . '/index.php');
 exit();

@@ -44,7 +44,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
         echo "<a href='index.php'>Volver al listado de cursos</a>";
         } catch (Exception $e){
-            if ($e->errorInfo[1]==1451){ // código de error para restricción de clave foránea
+            if ((string)$e->getCode() === '23503' || ($e->errorInfo[1] ?? null) == 1451){ // código de error para restricción de clave foránea
                 echo "<p class='error'>No se puede eliminar el curso porque está inscripto en curso/s.</p>";
             }else{ // otro error
             error_log("Error DB: " . $e->getMessage());

@@ -10,7 +10,7 @@ require_once BASE_PATH . '/config/csrf.php';
 requireLogin();
 
 if (!isAdmin() && !isSuperAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 
@@ -105,7 +105,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         exit;
 
     } catch (PDOException $e) {
-        if ($e->getCode() == 23000) {
+        if (in_array((string)$e->getCode(), ['23000', '23505'], true)) {
             header("Location: index.php?error=dni_duplicado");
         } else {
             header("Location: index.php?error=error_db");

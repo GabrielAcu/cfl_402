@@ -1,5 +1,5 @@
 <?php
-include_once __DIR__ . '/../../config/conexion.php';
+include_once dirname(__DIR__, 3) . '/config/conexion.php';
 $conn = conectar();
 
 $texto = isset($_GET['texto']) ? trim($_GET['texto']) : '';
@@ -18,9 +18,9 @@ $params = [];
 
 if ($texto !== '') {
     // usamos 3 parámetros distintos para evitar problemas con PDO al reutilizar el mismo nombre
-    $sql .= " WHERE a.nombre LIKE :t1
-              OR a.apellido LIKE :t2
-              OR c.nombre_curso LIKE :t3";
+    $sql .= " WHERE a.nombre ILIKE :t1
+              OR a.apellido ILIKE :t2
+              OR c.nombre_curso ILIKE :t3";
     $like = "%$texto%";
     $params[':t1'] = $like;
     $params[':t2'] = $like;

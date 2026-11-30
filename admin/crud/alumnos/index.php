@@ -14,7 +14,7 @@ require_once 'layouts.php';
 requireLogin();
 // Si no es admin ni superadmin, afuera del panel
 if (!isAdmin() && !isSuperAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 
@@ -81,10 +81,10 @@ $offset = ($pagina_actual - 1) * $registros_por_pagina;
 // ==========================
 $stmt_total = $conn->prepare("
     SELECT COUNT(*) FROM alumnos
-    WHERE activo='1' AND (alumnos.nombre LIKE :nombre
-        OR alumnos.apellido LIKE :apellido
-        OR alumnos.dni LIKE :dni
-        OR alumnos.telefono LIKE :telefono)
+    WHERE activo = 1 AND (alumnos.nombre ILIKE :nombre
+        OR alumnos.apellido ILIKE :apellido
+        OR CAST(alumnos.dni AS TEXT) ILIKE :dni
+        OR alumnos.telefono ILIKE :telefono)
 ");
 
 $stmt_total->execute([
@@ -104,27 +104,23 @@ $total_paginas = ceil($total_registros / $registros_por_pagina);
 $sql = "
     SELECT alumnos.*, alumnos.nombre, alumnos.apellido, alumnos.dni, alumnos.telefono
     FROM alumnos
-    WHERE activo = '1'
-        AND (alumnos.nombre LIKE :nombre
-            OR alumnos.apellido LIKE :apellido
-            OR alumnos.dni LIKE :dni
-            OR alumnos.telefono LIKE :telefono)
+    WHERE activo = 1
+        AND (alumnos.nombre ILIKE :nombre
+            OR alumnos.apellido ILIKE :apellido
+            OR CAST(alumnos.dni AS TEXT) ILIKE :dni
+            OR alumnos.telefono ILIKE :telefono)
     ORDER BY id_alumno ASC
     LIMIT :registros_por_pagina OFFSET :offset
 ";
 
 $consulta = $conn->prepare($sql);
-
-// IMPORTANTE → NO usamos bindParam duplicado, solo execute([])
-
-$consulta->execute([
-    ":nombre" => "%$input%",
-    ":apellido" => "%$input%",
-    ":dni" => "%$input%",
-    ":telefono" => "%$input%",
-    ":registros_por_pagina" => $registros_por_pagina,
-    ":offset" => $offset
-]);
+$consulta->bindValue(':nombre', "%$input%", PDO::PARAM_STR);
+$consulta->bindValue(':apellido', "%$input%", PDO::PARAM_STR);
+$consulta->bindValue(':dni', "%$input%", PDO::PARAM_STR);
+$consulta->bindValue(':telefono', "%$input%", PDO::PARAM_STR);
+$consulta->bindValue(':registros_por_pagina', (int)$registros_por_pagina, PDO::PARAM_INT);
+$consulta->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
+$consulta->execute();
 
 render_pagination($total_paginas, $pagina_actual); 
 

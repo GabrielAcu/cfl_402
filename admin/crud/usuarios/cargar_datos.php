@@ -13,7 +13,7 @@ require_once BASE_PATH . '/auth/check.php';
 // require_once 'layouts.php';
 
 if (!isSuperAdmin()) {
-    header('Location: /cfl_402/index.php');
+    header('Location: ' . BASE_URL . '/index.php');
     exit();
 }
 

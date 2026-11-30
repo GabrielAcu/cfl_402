@@ -15,7 +15,7 @@ $id_curso = $_REQUEST["id_curso"];
 
 // 1. Obtener Datos del Curso
 $stmtCurso = $conn->prepare("
-    SELECT c.*, t.descripcion as turno, CONCAT(i.apellido, ', ', i.nombre) as instructor 
+    SELECT c.*, t.descripcion as turno, CASE WHEN i.id_instructor IS NOT NULL THEN i.apellido || ', ' || i.nombre ELSE NULL END as instructor 
     FROM cursos c
     LEFT JOIN turnos t ON c.id_turno = t.id_turno
     LEFT JOIN instructores i ON c.id_instructor = i.id_instructor
