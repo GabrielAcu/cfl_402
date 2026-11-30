@@ -40,6 +40,28 @@ $conn = conectar();
     <?php require_once BASE_PATH . '/include/header.php'; ?>
     <h1>Alumnos</h1>
 
+    <?php
+    $flashOk = $_SESSION['flash_ok'] ?? null;
+    $flashErr = $_SESSION['flash_error'] ?? null;
+    $flashInsId = $_SESSION['flash_inscripcion_id'] ?? null;
+    unset($_SESSION['flash_ok'], $_SESSION['flash_error'], $_SESSION['flash_inscripcion_id']);
+    ?>
+    <?php if ($flashOk): ?>
+        <div class="flash-banner flash-ok">
+            <span>✓ <?= htmlspecialchars($flashOk) ?></span>
+            <?php if ($flashInsId): ?>
+                <a href="../inscripciones/comprobante.php?id=<?= (int)$flashInsId ?>" target="_blank" class="btn-primary" style="padding:7px 14px; font-size:0.86rem;">
+                    🖨️ Imprimir Planilla de Inscripción
+                </a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <?php if ($flashErr): ?>
+        <div class="flash-banner flash-error">
+            <span>⚠️ <?= htmlspecialchars($flashErr) ?></span>
+        </div>
+    <?php endif; ?>
+
 <?php
 $input = trim($_REQUEST["search"] ?? "");
 ?>

@@ -7,6 +7,7 @@ if (!headers_sent()) {
     require_once __DIR__ . '/../config/security_headers.php';
 }
 ?>
+<script>if(localStorage.getItem('theme_v2')==='light'){document.body.classList.add('light-mode');}</script>
 
 <header class="main-header">
   <div class="header-container">
@@ -48,8 +49,8 @@ if (!headers_sent()) {
 </header>
 
 <!-- CSS Global y JS -->
-<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=3.0">
-<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/header.css?v=3.0">
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=3.1">
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/header.css?v=3.1">
 
 <script src="<?= BASE_URL ?>/assets/js/tema.js?v=3.0" defer></script>
 <script src="<?= BASE_URL ?>/assets/js/header.js?v=3.0" defer></script>

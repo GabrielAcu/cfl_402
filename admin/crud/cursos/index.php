@@ -4,7 +4,6 @@ require_once dirname(__DIR__, 3) . '/config/path.php';
 require_once BASE_PATH . '/config/conexion.php';
 require_once BASE_PATH . '/auth/check.php';
 require_once BASE_PATH . '/config/csrf.php';
-require_once BASE_PATH . '/include/header.php';
 // Seguridad
 requireLogin();
 // Si no es admin ni superadmin, afuera del panel
@@ -20,7 +19,7 @@ $conn = conectar();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=3.6">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=3.1">
     <link rel="stylesheet" href="cursos.css?v=3.6">
     <link rel="stylesheet" href="modal.css?v=3.6">
     <title>Cursos - CFL 402</title>
@@ -29,6 +28,18 @@ $conn = conectar();
     <?php require_once BASE_PATH . '/include/header.php'; ?>
     
     <h1>Cursos</h1>
+
+    <?php
+    $flashOk = $_SESSION['flash_ok'] ?? null;
+    $flashErr = $_SESSION['flash_error'] ?? null;
+    unset($_SESSION['flash_ok'], $_SESSION['flash_error']);
+    ?>
+    <?php if ($flashOk): ?>
+        <div class="flash-banner flash-ok"><span>✓ <?= htmlspecialchars($flashOk) ?></span></div>
+    <?php endif; ?>
+    <?php if ($flashErr): ?>
+        <div class="flash-banner flash-error"><span>⚠️ <?= htmlspecialchars($flashErr) ?></span></div>
+    <?php endif; ?>
 
     <?php $datoActual = trim($_REQUEST['dato'] ?? ''); ?>
     <div class="search_container">
