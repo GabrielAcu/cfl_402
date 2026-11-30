@@ -6,8 +6,6 @@
 --   psql "$DATABASE_URL" -f database_neon.sql
 -- ============================================================
 
-BEGIN;
-
 -- ------------------------------------------------------------
 -- 1. Tabla: alumnos
 -- ------------------------------------------------------------
@@ -230,5 +228,3 @@ SELECT setval(pg_get_serial_sequence('cursos', 'id_curso'), COALESCE((SELECT MAX
 SELECT setval(pg_get_serial_sequence('horarios', 'id_horario'), COALESCE((SELECT MAX(id_horario) FROM horarios), 1), false);
 SELECT setval(pg_get_serial_sequence('inscripciones', 'id_inscripcion'), COALESCE((SELECT MAX(id_inscripcion) FROM inscripciones), 1), false);
 SELECT setval(pg_get_serial_sequence('usuarios', 'id'), COALESCE((SELECT MAX(id) FROM usuarios), 1));
-
-COMMIT;

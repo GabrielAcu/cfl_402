@@ -18,15 +18,15 @@
       "dest": "/403"
     },
     {
-      "src": "^/(.*\\.php)$",
+      "src": "^/(?!.*\\.(?:css|js|svg|png|jpe?g|gif|ico|webp|woff2?|ttf|eot|map)$)(.*)$",
       "dest": "/api/index.php"
     },
     {
       "handle": "filesystem"
     },
     {
-      "src": "/(.*)",
-      "dest": "/api/index.php"
+      "src": "^/favicon\\.(ico|png)$",
+      "status": 204
     }
   ]
 }

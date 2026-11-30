@@ -1,10 +1,5 @@
 {
     "require": {
-        "php": ">=8.2",
-        "ext-pdo": "*",
-        "ext-pdo_pgsql": "*",
-        "ext-gd": "*",
-        "ext-zip": "*",
         "phpoffice/phpspreadsheet": "^5.3"
     }
 }
