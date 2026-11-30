@@ -11,6 +11,10 @@ require_once 'layouts.php';
 
 // Autenticación
 requireLogin();
+if (!isAdmin() && !isSuperAdmin()) {
+    header('Location: ' . BASE_URL . '/index.php');
+    exit();
+}
 
 // Validar CSRF en POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -23,19 +27,20 @@ $conn = conectar();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Sanitización
-    $nombre      = trim($_POST["nombre"]); 
-    $apellido    = trim($_POST["apellido"]);
-    $dni         = trim($_POST["dni"]);
-    $telefono    = trim($_POST["telefono"]);
-    $correo      = trim($_POST["email"]);
-    $nacimiento  = $_POST["nacimiento"];
-    $domicilio   = trim($_POST["domicilio"]);
-    $localidad   = trim($_POST["localidad"]);
-    $postal      = trim($_POST["postal"]);
-    $autos       = trim($_POST["autos"]);
-    $patente     = trim($_POST["patente"]);
-    $observaciones = htmlspecialchars(trim($_POST["observaciones"]));
-    $activo      = "1";
+    $nombre        = trim($_POST["nombre"] ?? '');
+    $apellido      = trim($_POST["apellido"] ?? '');
+    $dni           = trim($_POST["dni"] ?? '');
+    $telefono      = trim($_POST["telefono"] ?? '');
+    $correo        = trim($_POST["email"] ?? '');
+    $nacimiento    = $_POST["nacimiento"] ?? '';
+    $domicilio     = trim($_POST["domicilio"] ?? '');
+    $localidad     = trim($_POST["localidad"] ?? '');
+    $postal        = trim($_POST["postal"] ?? '');
+    $autos         = trim($_POST["autos"] ?? '');
+    $patente       = trim($_POST["patente"] ?? '');
+    $observaciones = htmlspecialchars(trim($_POST["observaciones"] ?? ''));
+    $id_curso      = !empty($_POST["id_curso"]) ? (int) $_POST["id_curso"] : null;
+    $activo        = 1;
 
     if (empty($nombre) || strlen($nombre) > 50 || !preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/u', $nombre)) {
         fallido("Nombre inválido (solo letras, max 50 caracteres)");
@@ -58,8 +63,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
 
         try {
+            $conn->beginTransaction();
 
-            // consulta SQL
+            // Si eligió un curso, determinar si entra confirmado o en lista de espera
+            $estadoInscripcion = 'confirmada';
+            if ($id_curso !== null) {
+                $stmtCupo = $conn->prepare("
+                    SELECT c.nombre_curso, c.cupo,
+                           (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = c.id_curso AND a.activo = 1 AND i.estado = 'confirmada') AS confirmados
+                    FROM cursos c
+                    WHERE c.id_curso = :id_curso AND c.activo = 1
+                ");
+                $stmtCupo->execute([':id_curso' => $id_curso]);
+                $cursoInfo = $stmtCupo->fetch(PDO::FETCH_ASSOC);
+
+                if (!$cursoInfo) {
+                    $conn->rollBack();
+                    fallido("El curso seleccionado no existe o no está activo.");
+                    exit;
+                }
+
+                if ((int) $cursoInfo['confirmados'] >= (int) $cursoInfo['cupo']) {
+                    $estadoInscripcion = 'espera';
+                }
+            }
+
+            // Insertar alumno y obtener id_alumno
             $sql = "INSERT INTO alumnos (
                         nombre, apellido, dni, fecha_nacimiento,
                         telefono, correo, direccion, localidad, cp,
@@ -68,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         :nombre, :apellido, :dni, :nacimiento,
                         :telefono, :correo, :direccion, :localidad, :cp,
                         :activo, :autos, :patente, :observaciones
-                    )";
+                    ) RETURNING id_alumno";
 
             $consulta = $conn->prepare($sql);
 
@@ -83,14 +112,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':localidad'     => $localidad,
                 ':cp'            => $postal,
                 ':activo'        => $activo,
-                ':autos'         => $autos,
-                ':patente'       => $patente,
+                ':autos'         => $autos !== '' ? $autos : null,
+                ':patente'       => $patente !== '' ? $patente : null,
                 ':observaciones' => $observaciones
             ]);
 
-            header("location: index.php ");
+            $nuevoIdAlumno = (int) $consulta->fetchColumn();
+
+            // Si eligió un curso, inscribirlo automáticamente (confirmado o en lista de espera)
+            if ($id_curso !== null && $nuevoIdAlumno > 0) {
+                $stmtIns = $conn->prepare("
+                    INSERT INTO inscripciones (id_curso, id_alumno, fecha_inscripcion, estado, observaciones)
+                    VALUES (:id_curso, :id_alumno, CURRENT_DATE, :estado, '')
+                ");
+                $stmtIns->execute([
+                    ':id_curso'  => $id_curso,
+                    ':id_alumno' => $nuevoIdAlumno,
+                    ':estado'    => $estadoInscripcion
+                ]);
+            }
+
+            $conn->commit();
+            header("Location: index.php");
+            exit;
 
         } catch (PDOException $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
 
             if (in_array((string)$e->getCode(), ['23000', '23505'], true)) {
                 fallido("El DNI ya existe");
@@ -103,8 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-} else { 
-    echo "<h1 class='error'>Aha pillín!!!</h1>"; 
-    echo "<p>{$_SERVER['REQUEST_METHOD']}</p>";
+} else {
+    header("Location: index.php");
+    exit;
 }
-?>

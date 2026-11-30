@@ -62,14 +62,37 @@ try {
             $_SESSION['mensaje'] = "Error: Datos incompletos.";
         } else {
             // Verificar si ya existe
-            $check = $conn->prepare("SELECT id_inscripcion FROM inscripciones WHERE id_alumno = ? AND id_curso = ?");
+            $check = $conn->prepare("SELECT id_inscripcion, estado FROM inscripciones WHERE id_alumno = ? AND id_curso = ?");
             $check->execute([$id_alumno, $id_curso]);
-            if ($check->fetch()) {
-                $_SESSION['mensaje'] = "Aviso: El alumno ya está inscripto en este curso.";
+            if ($existente = $check->fetch()) {
+                $lblEstado = ($existente['estado'] === 'espera') ? 'en lista de espera' : 'confirmado';
+                $_SESSION['mensaje'] = "Aviso: El alumno ya está registrado ($lblEstado) en este curso.";
             } else {
-                $stmt = $conn->prepare("INSERT INTO inscripciones (id_curso, id_alumno, fecha_inscripcion) VALUES (?, ?, NOW())");
-                $stmt->execute([$id_curso, $id_alumno]);
-                $_SESSION['mensaje'] = "Inscripción realizada con éxito.";
+                // Verificar cupo disponible del curso (si está lleno, pasa a lista de espera)
+                $stmtCupo = $conn->prepare("
+                    SELECT c.nombre_curso, c.cupo,
+                           (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = c.id_curso AND a.activo = 1 AND i.estado = 'confirmada') AS confirmados
+                    FROM cursos c
+                    WHERE c.id_curso = ? AND c.activo = 1
+                ");
+                $stmtCupo->execute([$id_curso]);
+                $cursoInfo = $stmtCupo->fetch(PDO::FETCH_ASSOC);
+
+                if (!$cursoInfo) {
+                    $_SESSION['mensaje'] = "Error: El curso seleccionado no existe o está inactivo.";
+                } else {
+                    $sinCupo = ((int)$cursoInfo['confirmados'] >= (int)$cursoInfo['cupo']);
+                    $estado = $sinCupo ? 'espera' : 'confirmada';
+
+                    $stmt = $conn->prepare("INSERT INTO inscripciones (id_curso, id_alumno, fecha_inscripcion, estado, observaciones) VALUES (?, ?, CURRENT_DATE, ?, '')");
+                    $stmt->execute([$id_curso, $id_alumno, $estado]);
+
+                    if ($sinCupo) {
+                        $_SESSION['mensaje'] = "Sin cupo disponible ({$cursoInfo['confirmados']}/{$cursoInfo['cupo']}). El alumno fue anotado en LISTA DE ESPERA para {$cursoInfo['nombre_curso']}.";
+                    } else {
+                        $_SESSION['mensaje'] = "Inscripción confirmada con éxito.";
+                    }
+                }
             }
         }
 

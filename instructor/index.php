@@ -17,7 +17,7 @@ $sql = "
     SELECT c.id_curso, c.codigo, c.nombre_curso, c.descripcion, c.cupo, c.fecha_inicio, c.fecha_fin,
            t.descripcion AS turno,
            CASE WHEN i.id_instructor IS NOT NULL THEN i.apellido || ', ' || i.nombre ELSE NULL END AS instructor,
-           (SELECT COUNT(*) FROM inscripciones ins INNER JOIN alumnos a ON ins.id_alumno = a.id_alumno WHERE ins.id_curso = c.id_curso AND a.activo = 1) AS total_alumnos
+           (SELECT COUNT(*) FROM inscripciones ins INNER JOIN alumnos a ON ins.id_alumno = a.id_alumno WHERE ins.id_curso = c.id_curso AND a.activo = 1 AND ins.estado = 'confirmada') AS total_alumnos
     FROM cursos c
     LEFT JOIN turnos t ON c.id_turno = t.id_turno
     LEFT JOIN instructores i ON c.id_instructor = i.id_instructor

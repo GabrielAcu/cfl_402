@@ -33,7 +33,7 @@ $stmtAlumnos = $conn->prepare("
     SELECT a.apellido, a.nombre, a.dni, a.telefono, a.correo
     FROM alumnos a
     JOIN inscripciones ins ON a.id_alumno = ins.id_alumno
-    WHERE ins.id_curso = :id_curso
+    WHERE ins.id_curso = :id_curso AND a.activo = 1 AND ins.estado = 'confirmada'
     ORDER BY a.apellido, a.nombre
 ");
 $stmtAlumnos->execute([':id_curso' => $id_curso]);

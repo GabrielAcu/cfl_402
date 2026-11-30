@@ -56,35 +56,68 @@ switch ($tipo) {
         if (!$origen) die("Alumno no encontrado.");
         $titulo = "Alumno: " . $origen["apellido"] . ", " . $origen["nombre"];
 
-        // Cursos disponibles
-        $cursos = $conn->query("SELECT * FROM cursos WHERE activo = 1 ORDER BY nombre_curso")->fetchAll();
+        // Cursos disponibles con cupo y lista de espera en tiempo real
+        $cursos = $conn->query("
+            SELECT c.id_curso, c.codigo, c.nombre_curso, c.cupo, t.descripcion AS turno,
+                   (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = c.id_curso AND a.activo = 1 AND i.estado = 'confirmada') AS confirmados,
+                   (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = c.id_curso AND a.activo = 1 AND i.estado = 'espera') AS en_espera
+            FROM cursos c
+            LEFT JOIN turnos t ON c.id_turno = t.id_turno
+            WHERE c.activo = 1
+            ORDER BY c.nombre_curso, c.id_turno
+        ")->fetchAll();
 
-        // Inscripciones previas del alumno (con nombre del curso)
+        // Inscripciones previas del alumno (con estado y cupo libre del curso)
         $inscripciones = $conn->prepare("
-            SELECT i.id_inscripcion, c.nombre_curso, i.fecha_inscripcion, c.id_curso
+            SELECT i.id_inscripcion, c.nombre_curso, i.fecha_inscripcion, i.estado, c.id_curso, c.cupo,
+                   (SELECT COUNT(*) FROM inscripciones i2 INNER JOIN alumnos a2 ON i2.id_alumno = a2.id_alumno WHERE i2.id_curso = c.id_curso AND a2.activo = 1 AND i2.estado = 'confirmada') AS confirmados_curso
             FROM inscripciones i
             JOIN cursos c ON i.id_curso = c.id_curso
             WHERE i.id_alumno = ?
+            ORDER BY CASE WHEN i.estado = 'confirmada' THEN 0 ELSE 1 END, i.id_inscripcion ASC
         ");
         $inscripciones->execute([$id]);
     break;
 
     case "curso":
-        $stmt = $conn->prepare("SELECT id_curso, nombre_curso FROM cursos WHERE id_curso = ?");
+        $stmt = $conn->prepare("
+            SELECT c.id_curso, c.nombre_curso, c.cupo, t.descripcion AS turno,
+                   (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = c.id_curso AND a.activo = 1 AND i.estado = 'confirmada') AS confirmados,
+                   (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = c.id_curso AND a.activo = 1 AND i.estado = 'espera') AS en_espera
+            FROM cursos c
+            LEFT JOIN turnos t ON c.id_turno = t.id_turno
+            WHERE c.id_curso = ?
+        ");
         $stmt->execute([$id]);
         $origen = $stmt->fetch();
         if (!$origen) die("Curso no encontrado.");
-        $titulo = "Curso: " . $origen["nombre_curso"];
+        $cupoTotal = (int) $origen["cupo"];
+        $inscriptosActuales = (int) $origen["confirmados"];
+        $enEsperaActuales = (int) $origen["en_espera"];
+        $vacantesLibres = max(0, $cupoTotal - $inscriptosActuales);
+        $titulo = "Curso: " . $origen["nombre_curso"] . " (" . ($origen["turno"] ?? '-') . ") — Confirmados: $inscriptosActuales / $cupoTotal" . ($enEsperaActuales > 0 ? " · En espera: $enEsperaActuales" : "");
+
+        // Alternativas del mismo curso en otros turnos con cupo disponible
+        $stmtAlt = $conn->prepare("
+            SELECT c.id_curso, c.nombre_curso, c.cupo, t.descripcion AS turno,
+                   (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = c.id_curso AND a.activo = 1 AND i.estado = 'confirmada') AS confirmados
+            FROM cursos c
+            LEFT JOIN turnos t ON c.id_turno = t.id_turno
+            WHERE c.activo = 1 AND c.id_curso <> ? AND LOWER(TRIM(c.nombre_curso)) = LOWER(TRIM(?))
+        ");
+        $stmtAlt->execute([$id, $origen["nombre_curso"]]);
+        $alternativasTurno = array_filter($stmtAlt->fetchAll(PDO::FETCH_ASSOC), fn($c) => (int)$c['confirmados'] < (int)$c['cupo']);
 
         // Alumnos disponibles
         $alumnos = $conn->query("SELECT * FROM alumnos WHERE activo = 1 ORDER BY apellido, nombre")->fetchAll();
 
-        // Inscriptos en este curso
+        // Inscriptos en este curso (confirmados primero, luego lista de espera por orden de llegada)
         $inscripciones = $conn->prepare("
-            SELECT i.id_inscripcion, a.apellido, a.nombre, i.fecha_inscripcion, a.id_alumno
+            SELECT i.id_inscripcion, a.apellido, a.nombre, a.telefono, i.fecha_inscripcion, i.estado, a.id_alumno
             FROM inscripciones i
             JOIN alumnos a ON i.id_alumno = a.id_alumno
             WHERE i.id_curso = ?
+            ORDER BY CASE WHEN i.estado = 'confirmada' THEN 0 ELSE 1 END, i.id_inscripcion ASC
         ");
         $inscripciones->execute([$id]);
     break;
@@ -185,17 +218,44 @@ switch ($tipo) {
                     <select name="id_curso" required>
                         <option value="">-- Seleccionar Curso --</option>
                         <?php foreach ($cursos as $c): ?>
-                            <option value="<?= $c["id_curso"] ?>"><?= htmlspecialchars($c["nombre_curso"]) ?></option>
+                            <?php
+                                $cupoC = (int) $c["cupo"];
+                                $insC = (int) $c["confirmados"];
+                                $espC = (int) $c["en_espera"];
+                                $libresC = max(0, $cupoC - $insC);
+                                $sinCupoC = $libresC <= 0;
+                                $etiquetaC = $sinCupoC
+                                    ? "SIN CUPO ($insC/$cupoC) · Lista de espera ($espC)"
+                                    : "$libresC vacante" . ($libresC === 1 ? "" : "s") . " ($insC/$cupoC)";
+                            ?>
+                            <option value="<?= $c["id_curso"] ?>">
+                                <?= htmlspecialchars($c["nombre_curso"]) ?> — <?= htmlspecialchars($c["turno"] ?? '-') ?> — <?= $etiquetaC ?>
+                            </option>
                         <?php endforeach; ?>
                     </select>
 
                     <button type="submit" class="btn-primary">
-                        <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="+"> Inscribir
+                        <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="+"> Inscribir / Lista de Espera
                     </button>
                 </form>
 
             <?php elseif ($tipo === "curso"): ?>
-                <h3>Inscribir Alumno</h3>
+                <?php $cursoLleno = isset($vacantesLibres) && $vacantesLibres <= 0; ?>
+                <h3><?= $cursoLleno ? 'Sin cupo — Anotar en Lista de Espera' : 'Inscribir Alumno' ?></h3>
+                <?php if ($cursoLleno): ?>
+                    <div style="margin-bottom:12px; padding:10px 14px; border-radius:6px; background:rgba(245,158,11,0.14); border:1px solid #d97706; color:#92400e; font-size:0.92rem; text-align:center;">
+                        ⚠️ Cupo completo (<?= $inscriptosActuales ?>/<?= $cupoTotal ?>). Si el alumno acepta, podés anotarlo en <strong>Lista de Espera</strong> para llamarlo si se libera una vacante.
+                        <?php if (!empty($alternativasTurno)): ?>
+                            <br>💡 <strong>Hay cupo en otro turno:</strong>
+                            <?php foreach ($alternativasTurno as $alt): ?>
+                                <?php $libAlt = max(0, (int)$alt['cupo'] - (int)$alt['confirmados']); ?>
+                                <a href="index.php?tipo=curso&id_curso=<?= (int)$alt['id_curso'] ?>" style="color:#1d4ed8; font-weight:700; margin-left:6px;">
+                                    Turno <?= htmlspecialchars($alt['turno'] ?? '-') ?> (<?= $libAlt ?> vacantes)
+                                </a>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
                 <form action="crear.php" method="POST" class="form-row">
                     <?= getCSRFTokenField() ?>
                     <input type="hidden" name="tipo" value="curso">
@@ -211,7 +271,7 @@ switch ($tipo) {
                     </select>
 
                     <button type="submit" class="btn-primary">
-                        <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="+"> Inscribir
+                        <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="+"> <?= $cursoLleno ? 'Anotar en Lista de Espera' : 'Inscribir' ?>
                     </button>
                 </form>
 
@@ -270,12 +330,25 @@ switch ($tipo) {
                     <th>ID</th>
                     <?php if ($tipo !== "curso"): ?><th class="text-left">Curso</th><?php endif; ?>
                     <?php if ($tipo !== "alumno"): ?><th class="text-left">Alumno</th><?php endif; ?>
+                    <?php if ($tipo === "curso"): ?><th>Teléfono</th><?php endif; ?>
+                    <th>Estado</th>
                     <th>Fecha Inscripción</th>
                     <th>Acciones</th>
                 </tr>
             </thead>
             <tbody>
             <?php foreach ($inscripciones as $i): ?>
+                <?php
+                    $esEspera = (($i['estado'] ?? 'confirmada') === 'espera');
+                    $puedePromover = false;
+                    if ($esEspera) {
+                        if ($tipo === 'curso') {
+                            $puedePromover = ($vacantesLibres > 0);
+                        } else {
+                            $puedePromover = ((int)($i['confirmados_curso'] ?? 0) < (int)($i['cupo'] ?? 0));
+                        }
+                    }
+                ?>
                 <tr>
                     <td><?= $i["id_inscripcion"] ?></td>
 
@@ -284,13 +357,41 @@ switch ($tipo) {
                     <?php endif; ?>
 
                     <?php if ($tipo !== "alumno"): ?>
-                        <td class="text-left"><strong><?= htmlspecialchars(($i["apellido"] ?? '') . " " . ($i["nombre"] ?? '')) ?></strong></td>
+                        <td class="text-left"><strong><?= htmlspecialchars(($i["apellido"] ?? '') . ", " . ($i["nombre"] ?? '')) ?></strong></td>
                     <?php endif; ?>
+
+                    <?php if ($tipo === "curso"): ?>
+                        <td><?= htmlspecialchars($i["telefono"] ?? '-') ?></td>
+                    <?php endif; ?>
+
+                    <td>
+                        <?php if ($esEspera): ?>
+                            <span style="display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.78rem; font-weight:700; background:rgba(245,158,11,0.18); color:#b45309;">
+                                Lista de Espera
+                            </span>
+                        <?php else: ?>
+                            <span style="display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.78rem; font-weight:700; background:rgba(22,163,74,0.16); color:#15803d;">
+                                Confirmada
+                            </span>
+                        <?php endif; ?>
+                    </td>
 
                     <td><?= htmlspecialchars($i["fecha_inscripcion"] ?? '-') ?></td>
                     
                     <td class="td_actions">
                         <div class="acciones_wrapper">
+                            <?php if ($puedePromover): ?>
+                                <form action="promover.php" method="POST" class="enlinea">
+                                    <?= getCSRFTokenField() ?>
+                                    <input type="hidden" name="id_inscripcion" value="<?= $i['id_inscripcion'] ?>">
+                                    <input type="hidden" name="tipo_retorno" value="<?= $tipo ?>">
+                                    <input type="hidden" name="id_retorno" value="<?= $id ?>">
+                                    <button type="submit" class="submit-button" style="background:#15803d; color:#fff; padding:4px 8px; border-radius:6px; font-size:0.78rem; font-weight:600;" title="Confirmar vacante">
+                                        ✓ Confirmar
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+
                             <form action="editar.php" method="GET" class="enlinea">
                                 <input type="hidden" name="id" value="<?= $i['id_inscripcion'] ?>">
                                 <button type="submit" class="submit-button">

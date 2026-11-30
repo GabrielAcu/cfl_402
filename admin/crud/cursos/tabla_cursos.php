@@ -42,7 +42,31 @@
                     <td><?= htmlspecialchars($registro['codigo']) ?></td>
                     <td class="text-left"><strong><?= htmlspecialchars($registro['nombre_curso']) ?></strong></td>
                     <td><?= htmlspecialchars($registro['descripcion']) ?></td> <!-- Turno -->
-                    <td><?= htmlspecialchars($registro['cupo']) ?></td>
+                    <td>
+                        <?php
+                            $cupoCurso = (int) $registro['cupo'];
+                            $inscriptosCurso = (int) ($registro['total_inscriptos'] ?? 0);
+                            $esperaCurso = (int) ($registro['total_espera'] ?? 0);
+                            $libresCurso = max(0, $cupoCurso - $inscriptosCurso);
+                        ?>
+                        <div><strong><?= $inscriptosCurso ?> / <?= $cupoCurso ?></strong></div>
+                        <?php if ($libresCurso > 0): ?>
+                            <span style="display:inline-block; margin-top:2px; padding:2px 7px; border-radius:999px; font-size:0.75rem; font-weight:600; background:rgba(22,163,74,0.15); color:#15803d;">
+                                <?= $libresCurso ?> libre<?= $libresCurso === 1 ? '' : 's' ?>
+                            </span>
+                        <?php else: ?>
+                            <span style="display:inline-block; margin-top:2px; padding:2px 7px; border-radius:999px; font-size:0.75rem; font-weight:600; background:rgba(220,38,38,0.15); color:#dc2626;">
+                                SIN CUPO
+                            </span>
+                        <?php endif; ?>
+                        <?php if ($esperaCurso > 0): ?>
+                            <div>
+                                <span style="display:inline-block; margin-top:3px; padding:2px 7px; border-radius:999px; font-size:0.72rem; font-weight:600; background:rgba(245,158,11,0.18); color:#b45309;">
+                                    +<?= $esperaCurso ?> en espera
+                                </span>
+                            </div>
+                        <?php endif; ?>
+                    </td>
                     <td>
                         <?php if($registro['apellido']): ?>
                             <?= htmlspecialchars($registro['apellido'] . ', ' . $registro['nombre']) ?>

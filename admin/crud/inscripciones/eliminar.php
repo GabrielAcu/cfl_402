@@ -27,15 +27,25 @@ if (!$id_inscripcion || !$tipo || !$id_retorno) {
 
 $conn = conectar();
 try {
-    // Verificar que exista
-    $check = $conn->prepare("SELECT id_inscripcion FROM inscripciones WHERE id_inscripcion = ?");
+    // Verificar que exista y obtener datos para avisar si se liberó vacante
+    $check = $conn->prepare("SELECT id_inscripcion, id_curso, estado FROM inscripciones WHERE id_inscripcion = ?");
     $check->execute([$id_inscripcion]);
-    if ($check->fetch()) {
-        // Eliminar (Hard Delete, ya que es una tabla de relación)
-        // Si tuviéramos 'activo', haríamos update. Pero structure.sql muestra que NO tiene 'activo'.
+    if ($insEliminada = $check->fetch(PDO::FETCH_ASSOC)) {
         $stmt = $conn->prepare("DELETE FROM inscripciones WHERE id_inscripcion = ?");
-        $stmt->execute([$id_inscripcion]); // Fix: pass array
-        $_SESSION['mensaje'] = "Inscripción eliminada correctamente.";
+        $stmt->execute([$id_inscripcion]);
+
+        if ($insEliminada['estado'] === 'confirmada') {
+            $stmtWait = $conn->prepare("SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = ? AND a.activo = 1 AND i.estado = 'espera'");
+            $stmtWait->execute([$insEliminada['id_curso']]);
+            $enEspera = (int) $stmtWait->fetchColumn();
+            if ($enEspera > 0) {
+                $_SESSION['mensaje'] = "Inscripción eliminada. ¡Se liberó 1 vacante y hay $enEspera alumno(s) en Lista de Espera para llamar y confirmar!";
+            } else {
+                $_SESSION['mensaje'] = "Inscripción eliminada correctamente.";
+            }
+        } else {
+            $_SESSION['mensaje'] = "Registro eliminado de la Lista de Espera.";
+        }
     } else {
         $_SESSION['mensaje'] = "Error: La inscripción no existe.";
     }

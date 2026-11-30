@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS inscripciones (
     id_alumno INTEGER NOT NULL REFERENCES alumnos(id_alumno),
     id_curso INTEGER NOT NULL REFERENCES cursos(id_curso),
     fecha_inscripcion DATE DEFAULT NULL,
+    estado VARCHAR(20) NOT NULL DEFAULT 'confirmada' CHECK (estado IN ('confirmada', 'espera')),
     observaciones TEXT NOT NULL DEFAULT ''
 );
 

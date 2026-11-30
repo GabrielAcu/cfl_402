@@ -34,7 +34,9 @@ if (isset($_POST["dato"])){
         // Calcular el total de páginas
         $total_paginas = ceil($total_registros / $registros_por_pagina);
 
-        $texto="SELECT cursos.*, instructores.nombre, instructores.apellido, turnos.descripcion
+        $texto="SELECT cursos.*, instructores.nombre, instructores.apellido, turnos.descripcion,
+            (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = cursos.id_curso AND a.activo = 1 AND i.estado = 'confirmada') AS total_inscriptos,
+            (SELECT COUNT(*) FROM inscripciones i INNER JOIN alumnos a ON i.id_alumno = a.id_alumno WHERE i.id_curso = cursos.id_curso AND a.activo = 1 AND i.estado = 'espera') AS total_espera
             FROM cursos
             LEFT JOIN instructores ON cursos.id_instructor = instructores.id_instructor
             LEFT JOIN turnos ON cursos.id_turno = turnos.id_turno
