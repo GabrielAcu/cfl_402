@@ -75,8 +75,13 @@ $conn = conectar();
         </div>
     </div>
     
-    <?php include 'modal.php'; //incluye el modal para crear un nuevo curso  ?>
-    <?php include 'modalDetalles.php'; ?>
+    <?php
+    $isAjaxSearch = (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest');
+    if (!$isAjaxSearch) {
+        include 'modal.php';
+        include 'modalDetalles.php';
+    }
+    ?>
 
     <script src="modalCurso.js"></script>
     <script src="modal_detalles.js"></script>

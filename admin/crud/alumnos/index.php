@@ -277,9 +277,12 @@ echo"
     render_pagination($total_paginas, $pagina_actual);    
     echo '</div>';
 
-    include 'modal.php'; //incluye el modal para crear un nuevo curso 
-    include 'modal_modificar.php';
-    include 'modalDetalles.php';
+    $isAjaxSearch = (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest');
+    if (!$isAjaxSearch) {
+        include 'modal.php'; //incluye el modal para crear un nuevo alumno
+        include 'modal_modificar.php';
+        include 'modalDetalles.php';
+    }
        
 ?>
 

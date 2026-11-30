@@ -21,9 +21,9 @@ $conn = conectar();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=3.5">
-    <link rel="stylesheet" href="instructores.css?v=<?php echo time() + 1; ?>">
-    <link rel="stylesheet" href="modal.css?v=3.5">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=3.3">
+    <link rel="stylesheet" href="instructores.css?v=3.3">
+    <link rel="stylesheet" href="modal.css?v=3.3">
     <title>Instructores - CFL 402</title>
 </head>
 <body class="main_instructores_body">
@@ -86,8 +86,13 @@ $conn = conectar();
         </div>
     </div>
 
-    <?php include 'modal.php'; ?>
-    <?php include 'modalDetalles.php'; ?>
+    <?php
+    $isAjaxSearch = (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest');
+    if (!$isAjaxSearch) {
+        include 'modal.php';
+        include 'modalDetalles.php';
+    }
+    ?>
 
     <h2>Listado de Instructores</h2>
     <div id="live-results" style="width:100%; display:flex; flex-direction:column; align-items:center;">

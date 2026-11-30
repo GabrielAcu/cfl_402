@@ -44,9 +44,9 @@ $stmt->execute();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Planillas y Reportes - CFL 402</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/global.css?v=3.3">
     <!-- Reutilizamos estilos de alumnos para tabla y cards -->
-    <link rel="stylesheet" href="../alumnos/alumnos2.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="../alumnos/alumnos2.css?v=3.3">
     <style>
         .report-section {
             background: var(--card-bg);

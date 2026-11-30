@@ -108,10 +108,6 @@ function conectar(): PDO {
 
         $conexion = new PDO($dsn, $user, $pass, $opciones);
 
-        if ($driver === 'pgsql') {
-            $conexion->exec("SET NAMES 'UTF8'");
-        }
-
         return $conexion;
     } catch (PDOException $e) {
         error_log('[DB_ERROR] ' . $e->getMessage());

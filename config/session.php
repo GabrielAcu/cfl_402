@@ -12,6 +12,9 @@ require_once __DIR__ . '/conexion.php';
 
 class PostgresSessionHandler implements SessionHandlerInterface {
     private PDO $pdo;
+    private ?string $lastId = null;
+    private ?string $lastData = null;
+    private int $lastUpdatedAt = 0;
 
     public function __construct(PDO $pdo) {
         $this->pdo = $pdo;
@@ -27,10 +30,19 @@ class PostgresSessionHandler implements SessionHandlerInterface {
 
     public function read(string $id): string|false {
         try {
-            $stmt = $this->pdo->prepare('SELECT data FROM php_sessions WHERE id = :id');
+            $stmt = $this->pdo->prepare('SELECT data, updated_at FROM php_sessions WHERE id = :id');
             $stmt->execute([':id' => $id]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            return $row ? (string) $row['data'] : '';
+            if ($row) {
+                $this->lastId = $id;
+                $this->lastData = (string) $row['data'];
+                $this->lastUpdatedAt = (int) $row['updated_at'];
+                return $this->lastData;
+            }
+            $this->lastId = null;
+            $this->lastData = null;
+            $this->lastUpdatedAt = 0;
+            return '';
         } catch (Throwable $e) {
             error_log('[SESSION_READ_ERROR] ' . $e->getMessage());
             return '';
@@ -38,17 +50,33 @@ class PostgresSessionHandler implements SessionHandlerInterface {
     }
 
     public function write(string $id, string $data): bool {
+        // Evitar round-trip a Neon si la sesión no cambió y fue refrescada hace menos de 10 minutos
+        if (
+            $this->lastId === $id
+            && $this->lastData === $data
+            && (time() - $this->lastUpdatedAt) < 600
+        ) {
+            return true;
+        }
+
         try {
+            $now = time();
             $sql = 'INSERT INTO php_sessions (id, data, updated_at)
                     VALUES (:id, :data, :updated_at)
                     ON CONFLICT (id)
                     DO UPDATE SET data = EXCLUDED.data, updated_at = EXCLUDED.updated_at';
             $stmt = $this->pdo->prepare($sql);
-            return $stmt->execute([
+            $ok = $stmt->execute([
                 ':id' => $id,
                 ':data' => $data,
-                ':updated_at' => time(),
+                ':updated_at' => $now,
             ]);
+            if ($ok) {
+                $this->lastId = $id;
+                $this->lastData = $data;
+                $this->lastUpdatedAt = $now;
+            }
+            return $ok;
         } catch (Throwable $e) {
             error_log('[SESSION_WRITE_ERROR] ' . $e->getMessage());
             return false;
