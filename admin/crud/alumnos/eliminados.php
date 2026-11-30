@@ -34,15 +34,15 @@ $conn = conectar();
                     <button class="boton_enviar" type="submit"> Buscar </button>
                 </form>
                 
-                <form action="registrar.php" method="post">
-                    <button class='boton_enviar' id="register_button"> <img class='svg_lite' src='/crud-alumnos/assest/svg/plus_circle.svg' alt='Eliminar'> Registrar Nuevo Alumno   </button>
+                <form action="index.php" method="get">
+                    <button class='boton_enviar' id="register_button"> <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/arrow-left.svg' alt='Volver'> Volver a Alumnos   </button>
                 </form>
             </div>
 
             
             <hr class="search_line">
 
-            <form action="filtrar_alumnos.php">
+            <form action="eliminados.php" method="post">
                 <select  name="filtros" id="filtros">
                     <option class='option' value="nombre_filtro"> Nombre </option>
                     <option class='option' value="nombre_filtro"> Apellido </option>
@@ -176,18 +176,18 @@ $conn = conectar();
 
                         <!-- ACCIONES -->
                         <td class='td_actions' title='Eliminar Alumno'>
-                            <form action='../../crud/alumnos/modificar.php' method='POST' class='enlinea'>
+                            <form action='index.php' method='GET' class='enlinea'>
                                 <input type='hidden' name='id_alumno' value='$registro[id_alumno]'>
                                 <button type='submit' class='submit-button'>
-                                    <img class='svg_lite2' src='<?= BASE_URL ?>/assets/svg/pencil.svg' alt='Modificar' title='Modificar'>
+                                    <img class='svg_lite2' src='" . BASE_URL . "/assets/svg/pencil.svg' alt='Modificar' title='Ir a Alumnos'>
                                 </button>
                             </form>
 
-                            <form action='../../crud/alumnos/bajar.php' method='POST' class='enlinea'>
+                            <form action='bajar.php' method='POST' class='enlinea'>
                                 " . getCSRFTokenField() . "
                                 <input type='hidden' name='id_alumno' value='$registro[id_alumno]'>
                                 <button type='submit' class='submit-button'>
-                                    <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/trash.svg' alt='Eliminar' title='Eliminar'>
+                                    <img class='svg_lite' src='" . BASE_URL . "/assets/svg/trash.svg' alt='Eliminar' title='Eliminar'>
                                 </button>
                             </form>
 
@@ -196,33 +196,25 @@ $conn = conectar();
                                 <input type='hidden' name='id_alumno' value='$registro[id_alumno]'>
                                 <input type='hidden' name='volver' value='alumnos'>
                                 <button type='submit' class='submit-button'>
-                                    <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/plus.svg' alt='Modificar' title='Inscribir a un curso'>
+                                    <img class='svg_lite' src='" . BASE_URL . "/assets/svg/plus.svg' alt='Inscribir' title='Inscribir a un curso'>
                                 </button>
                             </form>
                         </td>
 
-                    </tr>
-
-                    </a> ";
+                    </tr> ";
                 }
                 
 
                 echo "</tbody>";
-                echo "<tfoot>
-
-                 
-
-                </tfoot/
-            
-
+                echo "<tfoot></tfoot>
             </table>";
 
             echo"
                 <div class='eliminados_container'>
-                    <form action='../inscripciones/eliminados.php' method='POST' class='enlinea'>
-                        <h3 class='eliminados_titulo'> Ver Alumnos Eliminados </h3>
+                    <form action='index.php' method='GET' class='enlinea'>
+                        <h3 class='eliminados_titulo'> Volver a Alumnos Activos </h3>
                         <button type='submit' class='submit-button'>
-                            <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/trash.svg' alt='Modificar' title='Ver Eliminados'>
+                            <img class='svg_lite' src='" . BASE_URL . "/assets/svg/arrow-left.svg' alt='Volver' title='Volver a Alumnos'>
                         </button>
                     </form>
                 </div>

@@ -1,6 +1,15 @@
 <?php
 require_once dirname(__DIR__, 3) . '/config/path.php';
 require_once BASE_PATH . '/config/conexion.php';
+require_once BASE_PATH . '/auth/check.php';
+
+requireLogin();
+if (!isAdmin() && !isSuperAdmin()) {
+    http_response_code(403);
+    header('Content-Type: application/json');
+    echo json_encode(["error" => "Acceso denegado"]);
+    exit;
+}
 
 $conn = conectar();
 $id = $_GET["id"];

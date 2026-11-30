@@ -48,13 +48,13 @@ $conn = conectar();
                 </form>
                 
                 <form action="../inscripciones/editar.php" method="post">
-                    <button class='boton_enviar' id="register_button"> <img class='svg_lite' src='/crud-alumnos/assest/svg/plus_circle.svg' alt='Eliminar'> Inscribir a curso  </button>
+                    <button class='boton_enviar' id="register_button"> <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/plus_circle.svg' alt='Inscribir'> Inscribir a curso  </button>
                 </form>
             </div>
             
             <hr class="search_line">
 
-            <form action="filtrar_alumnos.php">
+            <form action="ver_inscripciones.php" method="post">
                 <select  name="filtros" id="filtros">
                     <option class='option' value="nombre_filtro"> Nombre </option>
                     <option class='option' value="nombre_filtro"> Apellido </option>
@@ -113,14 +113,9 @@ $conn = conectar();
 
                       ";
                 }
-                "<tfoot> <a href='alumnos_eliminados.php'>Mostrar Alumnos Eliminados</a>' </tfoot>";
-
                 echo "</tbody>";
-                echo "<tfoot>
-
-            </table>
-            
-            </main>"; // cerramos la tabla
+                echo "<tfoot><tr><td colspan='4'><a href='eliminados.php'>Mostrar Alumnos Eliminados</a></td></tr></tfoot>";
+                echo "</table></main>"; // cerramos la tabla
             } else {
                 echo "<p>Este alumno no fue inscripto a ningún curso</p>"; // si no hay alumnos, mostramos este mensaje
             }

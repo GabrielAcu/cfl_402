@@ -13,7 +13,7 @@ if (!headers_sent()) {
 
     <!-- Logo -->
     <div class="logo">
-      <a href="<?= BASE_URL ?>/admin/index.php">CFL 402</a>
+      <a href="<?= BASE_URL ?>/<?= (function_exists('isInstructor') && isInstructor()) ? 'instructor' : 'admin' ?>/index.php">CFL 402</a>
     </div>
 
     <!-- Contenedor derecho -->
@@ -27,12 +27,18 @@ if (!headers_sent()) {
       <!-- Menú principal -->
       <nav class="main-nav" id="main-nav">
         <ul>
-          <li class="crud-link"><a href="<?= BASE_URL ?>/admin/index.php">Inicio</a></li>
-          <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/alumnos/index.php">Alumnos</a></li>
-          <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/instructores/index.php">Instructores</a></li>
-          <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/cursos/index.php">Cursos</a></li>
-          <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/planillas/index.php">Planillas</a></li>
-          <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/usuarios/index.php">Usuarios</a></li>
+          <?php if (function_exists('isInstructor') && isInstructor()): ?>
+            <li class="crud-link"><a href="<?= BASE_URL ?>/instructor/index.php">Mis Cursos</a></li>
+          <?php else: ?>
+            <li class="crud-link"><a href="<?= BASE_URL ?>/admin/index.php">Inicio</a></li>
+            <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/alumnos/index.php">Alumnos</a></li>
+            <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/instructores/index.php">Instructores</a></li>
+            <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/cursos/index.php">Cursos</a></li>
+            <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/planillas/index.php">Planillas</a></li>
+            <?php if (function_exists('isSuperAdmin') && isSuperAdmin()): ?>
+              <li class="crud-link"><a href="<?= BASE_URL ?>/admin/crud/usuarios/index.php">Usuarios</a></li>
+            <?php endif; ?>
+          <?php endif; ?>
           <li><a href="<?= BASE_URL ?>/auth/logout.php" class="btn-logout">Cerrar sesión</a></li>
         </ul>
       </nav>

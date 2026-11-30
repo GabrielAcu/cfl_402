@@ -63,6 +63,14 @@ $panelClass = isSuperAdmin() ? 'superadmin' : (isAdmin() ? 'admin' : 'instructor
             <p>Alta, baja y modificación de cursos disponibles.</p>
         </a>
 
+        <!-- 📄 Planillas (admin + superadmin) -->
+        <?php if (isAdmin() || isSuperAdmin()) : ?>
+            <a href="../admin/crud/planillas/index.php" class="card">
+                <h2>📄 Planillas</h2>
+                <p>Fichas de curso, asistencia, actas de examen y exportación Excel.</p>
+            </a>
+        <?php endif; ?>
+
         <!-- 🔐 Usuarios (solo superadmin) -->
         <?php if (isSuperAdmin()) : ?>
             <a href="../admin/crud/usuarios/index.php" class="card">

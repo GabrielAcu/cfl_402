@@ -12,6 +12,7 @@ require_once BASE_PATH . '/auth/check.php';
 // require_once BASE_PATH . '/include/header.php';
 // require_once 'layouts.php';
 
+requireLogin();
 if (!isSuperAdmin()) {
     header('Location: ' . BASE_URL . '/index.php');
     exit();

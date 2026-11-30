@@ -1,4 +1,11 @@
 <?php
+require_once dirname(__DIR__, 3) . '/config/path.php';
+require_once BASE_PATH . '/auth/check.php';
+requireLogin();
+if (!isAdmin() && !isSuperAdmin()) {
+    http_response_code(403);
+    exit('Acceso denegado.');
+}
 include_once dirname(__DIR__, 3) . '/config/conexion.php';
 $conn = conectar();
 

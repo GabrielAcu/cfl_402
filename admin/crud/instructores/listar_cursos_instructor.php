@@ -112,7 +112,7 @@ $cursos = $stmt_cursos->fetchAll();
                                 </button>
                             </form>
                             
-                            <form action="../planillas/planillas.php" method="POST" class="enlinea" title="Ver Planilla">
+                            <form action="../planillas/index.php" method="POST" class="enlinea" title="Ver Planilla">
                                 <input type="hidden" name="id_curso" value="<?= htmlspecialchars($curso['id_curso']) ?>">
                                 <button type="submit" class="submit-button">
                                     <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/file-text.svg" alt="Planilla">

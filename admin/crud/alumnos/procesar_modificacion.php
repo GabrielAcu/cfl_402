@@ -1,4 +1,4 @@
- <?php
+<?php
     // Cargar path.php
     require_once dirname(__DIR__, 2) . '/../config/path.php';
 
@@ -6,6 +6,14 @@
     require_once BASE_PATH . '/config/conexion.php';
     require_once BASE_PATH . '/auth/check.php';
     require_once BASE_PATH . '/config/csrf.php';
+
+    // Autenticación
+    requireLogin();
+    if (!isAdmin() && !isSuperAdmin()) {
+        header('Location: ' . BASE_URL . '/index.php');
+        exit();
+    }
+
     require_once BASE_PATH . '/include/header.php';
     require_once 'layouts.php';
 

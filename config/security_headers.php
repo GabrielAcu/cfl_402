@@ -37,8 +37,13 @@ if (!headers_sent()) {
            "img-src 'self' data:; " .
            "connect-src 'self';";
     header("Content-Security-Policy: $csp");
-}
 
-// Solo en producción con HTTPS, descomentar:
-// header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    // HSTS solo bajo HTTPS / Vercel
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
+        || (bool) getenv('VERCEL');
+    if ($isHttps) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
 
