@@ -61,12 +61,31 @@ try {
         if (!$id_curso || !$id_alumno) {
             $_SESSION['mensaje'] = "Error: Datos incompletos.";
         } else {
+            $doc_dni          = isset($_POST['doc_dni']) ? 1 : 0;
+            $doc_partida      = isset($_POST['doc_partida']) ? 1 : 0;
+            $doc_titulo       = isset($_POST['doc_titulo']) ? 1 : 0;
+            $tutor_nombre     = trim($_POST['tutor_nombre'] ?? '');
+            $tutor_dni        = trim($_POST['tutor_dni'] ?? '');
+            $tutor_parentesco = trim($_POST['tutor_parentesco'] ?? '');
+
+            // Verificar si el alumno es menor de 18 años
+            $stmtAl = $conn->prepare("SELECT fecha_nacimiento FROM alumnos WHERE id_alumno = ?");
+            $stmtAl->execute([$id_alumno]);
+            $fechaNac = $stmtAl->fetchColumn();
+            $esMenor = false;
+            if ($fechaNac) {
+                $edad = (new DateTimeImmutable($fechaNac))->diff(new DateTimeImmutable('today'))->y;
+                $esMenor = ($edad < 18);
+            }
+
             // Verificar si ya existe
             $check = $conn->prepare("SELECT id_inscripcion, estado FROM inscripciones WHERE id_alumno = ? AND id_curso = ?");
             $check->execute([$id_alumno, $id_curso]);
             if ($existente = $check->fetch()) {
                 $lblEstado = ($existente['estado'] === 'espera') ? 'en lista de espera' : 'confirmado';
                 $_SESSION['mensaje'] = "Aviso: El alumno ya está registrado ($lblEstado) en este curso.";
+            } elseif ($esMenor && $tutor_nombre === '') {
+                $_SESSION['mensaje'] = "Atención: El alumno es menor de 18 años. Completá el nombre del Familiar / Tutor a cargo para poder inscribirlo.";
             } else {
                 // Verificar cupo disponible del curso (si está lleno, pasa a lista de espera)
                 $stmtCupo = $conn->prepare("
@@ -84,8 +103,24 @@ try {
                     $sinCupo = ((int)$cursoInfo['confirmados'] >= (int)$cursoInfo['cupo']);
                     $estado = $sinCupo ? 'espera' : 'confirmada';
 
-                    $stmt = $conn->prepare("INSERT INTO inscripciones (id_curso, id_alumno, fecha_inscripcion, estado, observaciones) VALUES (?, ?, CURRENT_DATE, ?, '')");
-                    $stmt->execute([$id_curso, $id_alumno, $estado]);
+                    $stmt = $conn->prepare("
+                        INSERT INTO inscripciones (
+                            id_curso, id_alumno, fecha_inscripcion, estado,
+                            doc_dni, doc_partida, doc_titulo,
+                            tutor_nombre, tutor_dni, tutor_parentesco, observaciones
+                        ) VALUES (?, ?, CURRENT_DATE, ?, ?, ?, ?, ?, ?, ?, '')
+                    ");
+                    $stmt->execute([
+                        $id_curso,
+                        $id_alumno,
+                        $estado,
+                        $doc_dni,
+                        $doc_partida,
+                        $doc_titulo,
+                        $tutor_nombre !== '' ? $tutor_nombre : null,
+                        $tutor_dni !== '' ? $tutor_dni : null,
+                        $tutor_parentesco !== '' ? $tutor_parentesco : null
+                    ]);
 
                     if ($sinCupo) {
                         $_SESSION['mensaje'] = "Sin cupo disponible ({$cursoInfo['confirmados']}/{$cursoInfo['cupo']}). El alumno fue anotado en LISTA DE ESPERA para {$cursoInfo['nombre_curso']}.";

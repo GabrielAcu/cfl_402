@@ -40,7 +40,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $patente       = trim($_POST["patente"] ?? '');
     $observaciones = htmlspecialchars(trim($_POST["observaciones"] ?? ''));
     $id_curso      = !empty($_POST["id_curso"]) ? (int) $_POST["id_curso"] : null;
+    $doc_dni       = isset($_POST["doc_dni"]) ? 1 : 0;
+    $doc_partida   = isset($_POST["doc_partida"]) ? 1 : 0;
+    $doc_titulo    = isset($_POST["doc_titulo"]) ? 1 : 0;
+    $tutor_nombre  = trim($_POST["tutor_nombre"] ?? '');
+    $tutor_dni     = trim($_POST["tutor_dni"] ?? '');
+    $tutor_parentesco = trim($_POST["tutor_parentesco"] ?? '');
     $activo        = 1;
+
+    // Calcular edad para validar menor de 18 años al inscribir
+    $esMenor = false;
+    if (!empty($nacimiento)) {
+        try {
+            $edad = (new DateTimeImmutable($nacimiento))->diff(new DateTimeImmutable('today'))->y;
+            $esMenor = ($edad < 18);
+        } catch (Throwable $e) {
+            $esMenor = false;
+        }
+    }
 
     if (empty($nombre) || strlen($nombre) > 50 || !preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/u', $nombre)) {
         fallido("Nombre inválido (solo letras, max 50 caracteres)");
@@ -60,6 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         fallido("Sin Localidad");
     } elseif (empty($postal)) {
         fallido("Sin Código Postal");
+    } elseif ($id_curso !== null && $esMenor && $tutor_nombre === '') {
+        fallido("El alumno es menor de 18 años: debe indicar el Familiar / Tutor a cargo para poder inscribirlo.");
     } else {
 
         try {
@@ -122,13 +141,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Si eligió un curso, inscribirlo automáticamente (confirmado o en lista de espera)
             if ($id_curso !== null && $nuevoIdAlumno > 0) {
                 $stmtIns = $conn->prepare("
-                    INSERT INTO inscripciones (id_curso, id_alumno, fecha_inscripcion, estado, observaciones)
-                    VALUES (:id_curso, :id_alumno, CURRENT_DATE, :estado, '')
+                    INSERT INTO inscripciones (
+                        id_curso, id_alumno, fecha_inscripcion, estado,
+                        doc_dni, doc_partida, doc_titulo,
+                        tutor_nombre, tutor_dni, tutor_parentesco, observaciones
+                    ) VALUES (
+                        :id_curso, :id_alumno, CURRENT_DATE, :estado,
+                        :doc_dni, :doc_partida, :doc_titulo,
+                        :tutor_nombre, :tutor_dni, :tutor_parentesco, ''
+                    )
                 ");
                 $stmtIns->execute([
-                    ':id_curso'  => $id_curso,
-                    ':id_alumno' => $nuevoIdAlumno,
-                    ':estado'    => $estadoInscripcion
+                    ':id_curso'         => $id_curso,
+                    ':id_alumno'        => $nuevoIdAlumno,
+                    ':estado'           => $estadoInscripcion,
+                    ':doc_dni'          => $doc_dni,
+                    ':doc_partida'      => $doc_partida,
+                    ':doc_titulo'       => $doc_titulo,
+                    ':tutor_nombre'     => $tutor_nombre !== '' ? $tutor_nombre : null,
+                    ':tutor_dni'        => $tutor_dni !== '' ? $tutor_dni : null,
+                    ':tutor_parentesco' => $tutor_parentesco !== '' ? $tutor_parentesco : null,
                 ]);
             }
 

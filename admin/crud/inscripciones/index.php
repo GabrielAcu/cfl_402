@@ -50,11 +50,13 @@ unset($_SESSION['mensaje']);
 
 switch ($tipo) {
     case "alumno":
-        $stmt = $conn->prepare("SELECT id_alumno, apellido, nombre FROM alumnos WHERE id_alumno = ?");
+        $stmt = $conn->prepare("SELECT id_alumno, apellido, nombre, fecha_nacimiento FROM alumnos WHERE id_alumno = ?");
         $stmt->execute([$id]);
         $origen = $stmt->fetch();
         if (!$origen) die("Alumno no encontrado.");
-        $titulo = "Alumno: " . $origen["apellido"] . ", " . $origen["nombre"];
+        $edadOrigen = !empty($origen["fecha_nacimiento"]) ? (new DateTimeImmutable($origen["fecha_nacimiento"]))->diff(new DateTimeImmutable('today'))->y : null;
+        $esMenorOrigen = ($edadOrigen !== null && $edadOrigen < 18);
+        $titulo = "Alumno: " . $origen["apellido"] . ", " . $origen["nombre"] . ($esMenorOrigen ? " (Menor de edad — $edadOrigen años)" : "");
 
         // Cursos disponibles con cupo y lista de espera en tiempo real
         $cursos = $conn->query("
@@ -67,9 +69,11 @@ switch ($tipo) {
             ORDER BY c.nombre_curso, c.id_turno
         ")->fetchAll();
 
-        // Inscripciones previas del alumno (con estado y cupo libre del curso)
+        // Inscripciones previas del alumno (con estado, documentación y cupo libre del curso)
         $inscripciones = $conn->prepare("
-            SELECT i.id_inscripcion, c.nombre_curso, i.fecha_inscripcion, i.estado, c.id_curso, c.cupo,
+            SELECT i.id_inscripcion, c.nombre_curso, i.fecha_inscripcion, i.estado,
+                   i.doc_dni, i.doc_partida, i.doc_titulo, i.tutor_nombre,
+                   c.id_curso, c.cupo,
                    (SELECT COUNT(*) FROM inscripciones i2 INNER JOIN alumnos a2 ON i2.id_alumno = a2.id_alumno WHERE i2.id_curso = c.id_curso AND a2.activo = 1 AND i2.estado = 'confirmada') AS confirmados_curso
             FROM inscripciones i
             JOIN cursos c ON i.id_curso = c.id_curso
@@ -108,12 +112,13 @@ switch ($tipo) {
         $stmtAlt->execute([$id, $origen["nombre_curso"]]);
         $alternativasTurno = array_filter($stmtAlt->fetchAll(PDO::FETCH_ASSOC), fn($c) => (int)$c['confirmados'] < (int)$c['cupo']);
 
-        // Alumnos disponibles
-        $alumnos = $conn->query("SELECT * FROM alumnos WHERE activo = 1 ORDER BY apellido, nombre")->fetchAll();
+        // Alumnos disponibles (con fecha_nacimiento para detectar menores de 18)
+        $alumnos = $conn->query("SELECT id_alumno, apellido, nombre, fecha_nacimiento FROM alumnos WHERE activo = 1 ORDER BY apellido, nombre")->fetchAll();
 
         // Inscriptos en este curso (confirmados primero, luego lista de espera por orden de llegada)
         $inscripciones = $conn->prepare("
-            SELECT i.id_inscripcion, a.apellido, a.nombre, a.telefono, i.fecha_inscripcion, i.estado, a.id_alumno
+            SELECT i.id_inscripcion, a.apellido, a.nombre, a.telefono, i.fecha_inscripcion, i.estado,
+                   i.doc_dni, i.doc_partida, i.doc_titulo, i.tutor_nombre, a.id_alumno
             FROM inscripciones i
             JOIN alumnos a ON i.id_alumno = a.id_alumno
             WHERE i.id_curso = ?
@@ -210,33 +215,55 @@ switch ($tipo) {
         <div class="form-card">
             <?php if ($tipo === "alumno"): ?>
                 <h3>Inscribir a Curso</h3>
-                <form action="crear.php" method="POST" class="form-row">
+                <form action="crear.php" method="POST" style="display:flex; flex-direction:column; gap:12px;">
                     <?= getCSRFTokenField() ?>
                     <input type="hidden" name="tipo" value="alumno">
                     <input type="hidden" name="id_alumno" value="<?= $id ?>">
-                    
-                    <select name="id_curso" required>
-                        <option value="">-- Seleccionar Curso --</option>
-                        <?php foreach ($cursos as $c): ?>
-                            <?php
-                                $cupoC = (int) $c["cupo"];
-                                $insC = (int) $c["confirmados"];
-                                $espC = (int) $c["en_espera"];
-                                $libresC = max(0, $cupoC - $insC);
-                                $sinCupoC = $libresC <= 0;
-                                $etiquetaC = $sinCupoC
-                                    ? "SIN CUPO ($insC/$cupoC) · Lista de espera ($espC)"
-                                    : "$libresC vacante" . ($libresC === 1 ? "" : "s") . " ($insC/$cupoC)";
-                            ?>
-                            <option value="<?= $c["id_curso"] ?>">
-                                <?= htmlspecialchars($c["nombre_curso"]) ?> — <?= htmlspecialchars($c["turno"] ?? '-') ?> — <?= $etiquetaC ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
 
-                    <button type="submit" class="btn-primary">
-                        <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="+"> Inscribir / Lista de Espera
-                    </button>
+                    <div class="form-row">
+                        <select name="id_curso" required>
+                            <option value="">-- Seleccionar Curso --</option>
+                            <?php foreach ($cursos as $c): ?>
+                                <?php
+                                    $cupoC = (int) $c["cupo"];
+                                    $insC = (int) $c["confirmados"];
+                                    $espC = (int) $c["en_espera"];
+                                    $libresC = max(0, $cupoC - $insC);
+                                    $sinCupoC = $libresC <= 0;
+                                    $etiquetaC = $sinCupoC
+                                        ? "SIN CUPO ($insC/$cupoC) · Lista de espera ($espC)"
+                                        : "$libresC vacante" . ($libresC === 1 ? "" : "s") . " ($insC/$cupoC)";
+                                ?>
+                                <option value="<?= $c["id_curso"] ?>">
+                                    <?= htmlspecialchars($c["nombre_curso"]) ?> — <?= htmlspecialchars($c["turno"] ?? '-') ?> — <?= $etiquetaC ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+
+                        <button type="submit" class="btn-primary">
+                            <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="+"> Inscribir / Lista de Espera
+                        </button>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:14px; font-size:0.88rem; padding:8px 12px; border-radius:8px; background:rgba(37,99,235,0.05); border:1px solid var(--border);">
+                        <strong>Documentación:</strong>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" name="doc_dni" value="1"> Fotocopia DNI</label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" name="doc_partida" value="1"> Partida Nac.</label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" name="doc_titulo" value="1"> Título Sec. / 9º Año</label>
+                    </div>
+
+                    <?php if (!empty($esMenorOrigen)): ?>
+                        <div style="padding:10px 12px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid #d97706;">
+                            <strong style="display:block; margin-bottom:8px; color:#92400e; font-size:0.88rem; text-align:center;">
+                                ⚠️ Alumno menor de 18 años — Completar Familiar / Tutor a cargo (requiere su firma):
+                            </strong>
+                            <div class="form-row">
+                                <input type="text" name="tutor_nombre" placeholder="Nombre y Apellido del Familiar/Tutor" required style="padding:8px; border-radius:6px; border:1px solid var(--border); min-width:210px;">
+                                <input type="text" name="tutor_dni" placeholder="DNI Tutor" style="padding:8px; border-radius:6px; border:1px solid var(--border); width:130px;">
+                                <input type="text" name="tutor_parentesco" placeholder="Parentesco (Madre/Padre)" style="padding:8px; border-radius:6px; border:1px solid var(--border); width:170px;">
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </form>
 
             <?php elseif ($tipo === "curso"): ?>
@@ -256,24 +283,62 @@ switch ($tipo) {
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
-                <form action="crear.php" method="POST" class="form-row">
+                <form action="crear.php" method="POST" style="display:flex; flex-direction:column; gap:12px;">
                     <?= getCSRFTokenField() ?>
                     <input type="hidden" name="tipo" value="curso">
                     <input type="hidden" name="id_curso" value="<?= $id ?>">
 
-                    <select name="id_alumno" required>
-                        <option value="">-- Seleccionar Alumno --</option>
-                        <?php foreach ($alumnos as $a): ?>
-                            <option value="<?= $a["id_alumno"] ?>">
-                                <?= htmlspecialchars($a["apellido"] . ", " . $a["nombre"]) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                    <div class="form-row">
+                        <select name="id_alumno" id="select-alumno-curso" required>
+                            <option value="">-- Seleccionar Alumno --</option>
+                            <?php foreach ($alumnos as $a): ?>
+                                <?php
+                                    $edadA = !empty($a["fecha_nacimiento"]) ? (new DateTimeImmutable($a["fecha_nacimiento"]))->diff(new DateTimeImmutable('today'))->y : 99;
+                                    $menorA = $edadA < 18;
+                                ?>
+                                <option value="<?= $a["id_alumno"] ?>" data-menor="<?= $menorA ? '1' : '0' ?>">
+                                    <?= htmlspecialchars($a["apellido"] . ", " . $a["nombre"]) ?><?= $menorA ? " (Menor — $edadA años)" : "" ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
 
-                    <button type="submit" class="btn-primary">
-                        <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="+"> <?= $cursoLleno ? 'Anotar en Lista de Espera' : 'Inscribir' ?>
-                    </button>
+                        <button type="submit" class="btn-primary">
+                            <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="+"> <?= $cursoLleno ? 'Anotar en Lista de Espera' : 'Inscribir' ?>
+                        </button>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:14px; font-size:0.88rem; padding:8px 12px; border-radius:8px; background:rgba(37,99,235,0.05); border:1px solid var(--border);">
+                        <strong>Documentación:</strong>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" name="doc_dni" value="1"> Fotocopia DNI</label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" name="doc_partida" value="1"> Partida Nac.</label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" name="doc_titulo" value="1"> Título Sec. / 9º Año</label>
+                    </div>
+
+                    <div id="bloque-tutor-curso" style="display:none; padding:10px 12px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid #d97706;">
+                        <strong style="display:block; margin-bottom:8px; color:#92400e; font-size:0.88rem; text-align:center;">
+                            ⚠️ Alumno menor de 18 años — Completar Familiar / Tutor a cargo (requiere su firma):
+                        </strong>
+                        <div class="form-row">
+                            <input type="text" name="tutor_nombre" id="tutor-nombre-curso" placeholder="Nombre y Apellido del Familiar/Tutor" style="padding:8px; border-radius:6px; border:1px solid var(--border); min-width:210px;">
+                            <input type="text" name="tutor_dni" placeholder="DNI Tutor" style="padding:8px; border-radius:6px; border:1px solid var(--border); width:130px;">
+                            <input type="text" name="tutor_parentesco" placeholder="Parentesco (Madre/Padre)" style="padding:8px; border-radius:6px; border:1px solid var(--border); width:170px;">
+                        </div>
+                    </div>
                 </form>
+                <script>
+                (function() {
+                    const sel = document.getElementById('select-alumno-curso');
+                    const box = document.getElementById('bloque-tutor-curso');
+                    const inp = document.getElementById('tutor-nombre-curso');
+                    if (!sel || !box) return;
+                    sel.addEventListener('change', function() {
+                        const opt = sel.options[sel.selectedIndex];
+                        const esMenor = opt && opt.dataset.menor === '1';
+                        box.style.display = esMenor ? 'block' : 'none';
+                        if (inp) inp.required = esMenor;
+                    });
+                })();
+                </script>
 
             <?php elseif ($tipo === "instructor"): ?>
                 <h3>Asignar Nuevo Curso</h3>
@@ -332,6 +397,7 @@ switch ($tipo) {
                     <?php if ($tipo !== "alumno"): ?><th class="text-left">Alumno</th><?php endif; ?>
                     <?php if ($tipo === "curso"): ?><th>Teléfono</th><?php endif; ?>
                     <th>Estado</th>
+                    <th>Documentación</th>
                     <th>Fecha Inscripción</th>
                     <th>Acciones</th>
                 </tr>
@@ -348,6 +414,12 @@ switch ($tipo) {
                             $puedePromover = ((int)($i['confirmados_curso'] ?? 0) < (int)($i['cupo'] ?? 0));
                         }
                     }
+                    $docsCount = (!empty($i['doc_dni']) ? 1 : 0) + (!empty($i['doc_partida']) ? 1 : 0) + (!empty($i['doc_titulo']) ? 1 : 0);
+                    $faltantes = [];
+                    if (empty($i['doc_dni'])) $faltantes[] = 'DNI';
+                    if (empty($i['doc_partida'])) $faltantes[] = 'Partida Nac.';
+                    if (empty($i['doc_titulo'])) $faltantes[] = 'Título Sec./9º';
+                    $tooltipDocs = empty($faltantes) ? 'Documentación completa (3/3)' : 'Falta: ' . implode(', ', $faltantes);
                 ?>
                 <tr>
                     <td><?= $i["id_inscripcion"] ?></td>
@@ -376,10 +448,30 @@ switch ($tipo) {
                         <?php endif; ?>
                     </td>
 
+                    <td title="<?= htmlspecialchars($tooltipDocs) ?>">
+                        <?php if ($docsCount === 3): ?>
+                            <span style="display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.78rem; font-weight:700; background:rgba(22,163,74,0.16); color:#15803d;">
+                                3/3 Completa
+                            </span>
+                        <?php elseif ($docsCount > 0): ?>
+                            <span style="display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.78rem; font-weight:700; background:rgba(245,158,11,0.18); color:#b45309;">
+                                <?= $docsCount ?>/3 Pendiente
+                            </span>
+                        <?php else: ?>
+                            <span style="display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.78rem; font-weight:700; background:rgba(220,38,38,0.15); color:#dc2626;">
+                                0/3 Sin papeles
+                            </span>
+                        <?php endif; ?>
+                    </td>
+
                     <td><?= htmlspecialchars($i["fecha_inscripcion"] ?? '-') ?></td>
                     
                     <td class="td_actions">
                         <div class="acciones_wrapper">
+                            <a href="comprobante.php?id=<?= $i['id_inscripcion'] ?>" target="_blank" class="submit-button" style="text-decoration:none; display:inline-flex; align-items:center;" title="Imprimir Planilla de Inscripción (para firmar y abrochar con papeles)">
+                                <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/file-text.svg" alt="Planilla">
+                            </a>
+
                             <?php if ($puedePromover): ?>
                                 <form action="promover.php" method="POST" class="enlinea">
                                     <?= getCSRFTokenField() ?>
