@@ -76,8 +76,13 @@ $input = trim($_REQUEST["search"] ?? "");
 
                     <!-- Registrar nuevo alumno -->
                 <button id="btnAbrirModal" class="btn-primary">
-                    <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="Nuevo">Alumno
+                    <img class="svg_lite" src="<?= BASE_URL ?>/assets/svg/plus_circle.svg" alt="Nuevo">
+                    Nuevo Alumno
                 </button>
+
+                <form action="eliminados.php" method="post" class="enlinea">
+                    <button type="submit" class="btn-secondary">Eliminados 🗑️</button>
+                </form>
             </div>
         </div>
     </div>
@@ -141,8 +146,6 @@ $consulta->bindValue(':telefono', "%$input%", PDO::PARAM_STR);
 $consulta->bindValue(':registros_por_pagina', (int)$registros_por_pagina, PDO::PARAM_INT);
 $consulta->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
 $consulta->execute();
-
-render_pagination($total_paginas, $pagina_actual); 
 
 // ==========================
 //   MOSTRAR TABLA
@@ -241,13 +244,13 @@ echo"
     
         // 👉 Primera página
         echo "<a href='?pagina=1' class='" . ($pagina_actual == 1 ? "active" : "") . "'>
-                <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/left_arrow.svg'>
+                <img class='svg_lite' src='" . BASE_URL . "/assets/svg/left_arrow.svg' alt='Primera'>
               </a>";
     
         // 👉 Página anterior
         if ($pagina_actual > 1) {
             echo "<a href='?pagina=" . ($pagina_actual - 1) . "'>
-                    <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/left_one_arrow.svg'>
+                    <img class='svg_lite' src='" . BASE_URL . "/assets/svg/left_one_arrow.svg' alt='Anterior'>
                   </a>";
         }
     
@@ -260,13 +263,13 @@ echo"
         // 👉 Página siguiente
         if ($pagina_actual < $total_paginas) {
             echo "<a href='?pagina=" . ($pagina_actual + 1) . "'>
-                    <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/right_one_arrow.svg'>
+                    <img class='svg_lite' src='" . BASE_URL . "/assets/svg/right_one_arrow.svg' alt='Siguiente'>
                   </a>";
         }
     
         // 👉 Última página
         echo "<a href='?pagina=$total_paginas' class='" . (($pagina_actual == $total_paginas) ? 'active' : '') . "'>
-                <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/right_arrow.svg'>
+                <img class='svg_lite' src='" . BASE_URL . "/assets/svg/right_arrow.svg' alt='Última'>
               </a>";
     
         echo "</div>";
@@ -280,15 +283,6 @@ echo"
        
 ?>
 
-<div class="eliminados_block">
-    <form class="eliminados_form" action="eliminados.php" method="post">
-        <button type='submit' class='submit-button'>
-
-        <h3> Ver Alumnos Eliminados</h3>
-            <img class='svg_lite' src='<?= BASE_URL ?>/assets/svg/trash.svg' title='Contactos'>
-        </button>
-    </form>
-</div>
 <script src="delete.js"></script>
 
 <script src="modal_nuevo.js"></script>

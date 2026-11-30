@@ -335,8 +335,8 @@ body:not(.light-mode) .svg_lite2 {
 
 /* ====== TABLAS PROFESIONALES ====== */
 .info_table {
-  width: 100%;
-  max-width: 1120px;
+  width: 100% !important;
+  max-width: 1120px !important;
   border-collapse: separate;
   border-spacing: 0;
   background: var(--card-bg);
@@ -407,39 +407,89 @@ form.enlinea {
 
 /* ====== CONTENEDOR DE BÚSQUEDA ====== */
 .search_container {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto 24px auto;
+  width: 100% !important;
+  max-width: 1120px !important;
+  margin: 0 auto 24px auto !important;
 }
 
 .search_block {
+  width: 100% !important;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 20px 24px;
+  padding: 20px 24px !important;
   box-shadow: var(--shadow-sm);
 }
 
 .search_row {
-  display: flex;
+  display: flex !important;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
 
+.search_row .btn-primary,
+.search_row .btn-secondary,
+.search_row .boton_enviar {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  height: 42px;
+}
+
 .search_form {
-  display: flex;
-  flex: 1;
-  min-width: 240px;
+  display: flex !important;
+  flex: 1 1 320px !important;
   gap: 10px;
   background: transparent !important;
   border: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 .search_bar {
-  flex: 1;
+  flex: 1 !important;
   min-width: 180px;
+  height: 42px;
+}
+
+/* ====== PAGINACIÓN UNIFICADA ====== */
+.pagination {
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 !important;
+  flex-wrap: wrap;
+}
+
+.pagination a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.pagination a:hover {
+  border-color: var(--accent);
+  background: var(--card-bg-hover);
+}
+
+.pagination a.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
 /* ====== MODALES UNIFICADOS ====== */

@@ -65,16 +65,14 @@ $conn = conectar();
     
     <!-- Contenido principal -->
     <div id="live-results" style="width:100%; display:flex; flex-direction:column; align-items:center;">
-     <div class="pagination">
         <?php
         include 'logica_cursos.php'; // incluye la lógica para obtener los cursos y la paginación
         include 'paginacion.php'; // incluye la función de paginación
         include 'tabla_cursos.php'; // incluye la tabla que muestra los cursos
         ?>
-     </div>
-    <div class="pagination">
-        <?php echo paginacion($pagina_actual, $total_paginas); ?>
-    </div>
+        <div class="pagination">
+            <?php echo paginacion($pagina_actual, $total_paginas); ?>
+        </div>
     </div>
     
     <?php include 'modal.php'; //incluye el modal para crear un nuevo curso  ?>

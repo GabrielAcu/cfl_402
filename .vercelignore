@@ -6,3 +6,4 @@ database_neon.sql
 config/env.php
 config/env.example.php
 logs/
+errores/

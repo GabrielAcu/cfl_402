@@ -14,8 +14,6 @@
 ?>
 
 <?php if ($consulta->rowCount() > 0): ?>
-    <?php echo paginacion($pagina_actual, $total_paginas); ?>
-
     <table class="info_table">
         <thead>
             <tr>

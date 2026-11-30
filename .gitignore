@@ -1,6 +1,7 @@
 /config/env.php
 /vendor/
 /logs/
+/errores/
 /.vercel/
 .env
 .env.*
