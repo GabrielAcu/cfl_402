@@ -435,7 +435,10 @@ form.enlinea {
   width: auto !important;
   flex: 0 0 auto !important;
   white-space: nowrap !important;
-  height: 42px;
+  height: 42px !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  font-size: 0.92rem !important;
 }
 
 .search_form {
